@@ -42,11 +42,7 @@ interface Announcement {
   important?: boolean;
 }
 
-const DEFAULT_ANNOUNCEMENTS: Announcement[] = [
-  { id: 1, text: 'Hackathon next week!', date: 'Today', important: true },
-  { id: 2, text: 'Midterm schedules are out.', date: 'Yesterday', important: false },
-  { id: 3, text: 'Library extended hours for exam week.', date: '2 days ago', important: false }
-];
+const DEFAULT_ANNOUNCEMENTS: Announcement[] = [];
 
 const Dashboard = () => {
   const { user, viewMode } = useAuth();
@@ -143,7 +139,23 @@ const Dashboard = () => {
   });
 
   const [subjects, setSubjects] = useState<SubjectInfo[]>(generatedSubjects);
-  const [announcements, setAnnouncements] = useState<Announcement[]>(DEFAULT_ANNOUNCEMENTS);
+  const [announcements, setAnnouncements] = useState<Announcement[]>(() => {
+    try {
+      const saved = localStorage.getItem('campus_ai_notices');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((n: any, idx: number) => ({
+            id: Number(n.id) || idx + 1,
+            text: n.title || n.text || '',
+            date: n.date || 'Recent',
+            important: Boolean(n.important)
+          }));
+        }
+      }
+    } catch { /* ignore */ }
+    return DEFAULT_ANNOUNCEMENTS;
+  });
 
   useEffect(() => {
     setSubjects(generatedSubjects);
@@ -577,17 +589,23 @@ const Dashboard = () => {
           </div>
 
           <div className="p-6 space-y-4 flex-1 overflow-y-auto max-h-[380px]">
-            {announcements.map((ann) => (
-              <div key={ann.id} className="flex items-start space-x-3 group">
-                <div className={`w-2 h-2 mt-2 rounded-full flex-shrink-0 ${
-                  ann.important ? 'bg-blue-600 ring-4 ring-blue-100' : 'bg-slate-400'
-                }`} />
-                <div className="flex-1">
-                  <p className="text-sm text-slate-800 font-medium leading-snug">{ann.text}</p>
-                  <span className="text-[11px] text-slate-400 mt-0.5 block">{ann.date}</span>
-                </div>
+            {announcements.length === 0 ? (
+              <div className="text-center py-8 text-xs text-slate-400 font-medium">
+                No announcements posted yet.
               </div>
-            ))}
+            ) : (
+              announcements.map((ann) => (
+                <div key={ann.id} className="flex items-start space-x-3 group">
+                  <div className={`w-2 h-2 mt-2 rounded-full flex-shrink-0 ${
+                    ann.important ? 'bg-blue-600 ring-4 ring-blue-100' : 'bg-slate-400'
+                  }`} />
+                  <div className="flex-1">
+                    <p className="text-sm text-slate-800 font-medium leading-snug">{ann.text}</p>
+                    <span className="text-[11px] text-slate-400 mt-0.5 block">{ann.date}</span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>
