@@ -424,7 +424,7 @@ const Dashboard = () => {
               <p className="text-xs sm:text-sm text-slate-500 font-medium flex items-center gap-1 truncate">
                 Attendance <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-transform" />
               </p>
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+              <h3 className={`font-bold text-slate-900 mt-0.5 ${hasRecordedAttendance ? 'text-xl sm:text-2xl' : 'text-base sm:text-xl leading-tight'}`}>
                 {hasRecordedAttendance ? `${attendance}%` : 'Not Started'}
               </h3>
             </div>
@@ -445,7 +445,7 @@ const Dashboard = () => {
               <p className="text-xs sm:text-sm text-slate-500 font-medium flex items-center gap-1 truncate">
                 Health Score <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-transform" />
               </p>
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+              <h3 className={`font-bold text-slate-900 mt-0.5 ${hasRecordedAttendance || healthScore > 0 ? 'text-xl sm:text-2xl' : 'text-base sm:text-xl leading-tight'}`}>
                 {hasRecordedAttendance || healthScore > 0 ? `${healthScore}/100` : 'Not Started'}
               </h3>
             </div>

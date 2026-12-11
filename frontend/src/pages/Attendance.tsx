@@ -223,6 +223,7 @@ const Attendance = () => {
               period: item.period,
               subject: item.subject,
               status: isPresent ? ('Present' as const) : ('Absent' as const),
+              hasRealRecord: Boolean(backendRec || localRecord),
               verification_method: vMethod,
               confidence_score: confScore,
               start_time: item.startTime,
@@ -248,7 +249,7 @@ const Attendance = () => {
             return acc + (d.records || []).filter((r: any) => r.subject === subj && r.status === 'Present').length;
           }, 0);
           const recordedCount = sanitizedHistory.reduce((acc: number, d: any) => {
-            return acc + (d.records || []).filter((r: any) => r.subject === subj).length;
+            return acc + (d.records || []).filter((r: any) => r.subject === subj && r.hasRealRecord).length;
           }, 0);
           const total = isDemo ? 20 : recordedCount;
           const attended = isDemo ? Math.max(presentCount, 15) : presentCount;
@@ -263,8 +264,19 @@ const Attendance = () => {
           };
         });
 
+        const totalClassesCount = syncedSubjects.reduce((acc, s) => acc + s.total, 0);
+        const presentClassesCount = syncedSubjects.reduce((acc, s) => acc + s.attended, 0);
+        const absentClassesCount = Math.max(0, totalClassesCount - presentClassesCount);
+        const overallPct = totalClassesCount > 0
+          ? parseFloat(((presentClassesCount / totalClassesCount) * 100).toFixed(1))
+          : (isDemo ? (data.overall_percentage ?? 93.8) : 0);
+
         const updatedStats = {
           ...data,
+          overall_percentage: overallPct,
+          total_classes: isDemo ? (data.total_classes ?? totalClassesCount) : totalClassesCount,
+          present_classes: isDemo ? (data.present_classes ?? presentClassesCount) : presentClassesCount,
+          absent_classes: isDemo ? (data.absent_classes ?? absentClassesCount) : absentClassesCount,
           subjects: syncedSubjects,
           history: sanitizedHistory,
           semester: studentSem
