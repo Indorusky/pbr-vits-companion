@@ -507,6 +507,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             }
           };
         }
+      } else if (response.status === 403) {
+        const errData = await response.json().catch(() => ({}));
+        return {
+          success: false,
+          message: errData.detail || 'Your faculty account is pending Admin approval. Please ask Admin to approve it.'
+        };
       }
 
     } catch (e) {
