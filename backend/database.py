@@ -19,10 +19,19 @@ elif raw_db_url.startswith("postgresql+psycopg2://"):
 
 SQLALCHEMY_DATABASE_URL = raw_db_url
 
-connect_args = {"check_same_thread": False} if SQLALCHEMY_DATABASE_URL.startswith("sqlite") else {}
+if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
+    connect_args = {"check_same_thread": False}
+elif SQLALCHEMY_DATABASE_URL.startswith("postgresql+psycopg"):
+    # Disable server-side prepared statements for PgBouncer / Supabase transaction pooler compatibility
+    connect_args = {"prepare_threshold": None}
+else:
+    connect_args = {}
 
 engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args=connect_args
+    SQLALCHEMY_DATABASE_URL,
+    connect_args=connect_args,
+    pool_pre_ping=True,
+    pool_recycle=300,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
