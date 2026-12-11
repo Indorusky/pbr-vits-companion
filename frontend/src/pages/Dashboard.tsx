@@ -162,7 +162,7 @@ const Dashboard = () => {
             setAttendance(parsed.overall_percentage);
             const hasActivity = avgMks > 0 || parsed.overall_percentage > 0;
             const computedHealth = hasActivity
-              ? Math.min(100, Math.round((avgMks * 0.40) + (parsed.overall_percentage * 0.40) + (90 * 0.10) + (88 * 0.10)))
+              ? Math.min(100, Math.round((avgMks * 0.40) + (parsed.overall_percentage * 0.40) + (isDemo ? (90 * 0.10) + (88 * 0.10) : 0)))
               : 0;
             setHealthScore(computedHealth);
             return;
@@ -272,8 +272,9 @@ const Dashboard = () => {
                 updatedSubjects.reduce((acc, s) => acc + s.attendance, 0) / updatedSubjects.length
               );
               const hasActivity = avgMks > 0 || attVal > 0;
+              const isDemo = isDemoStudentAccount(user);
               const computedHealth = hasActivity
-                ? Math.min(100, Math.round((avgMks * 0.40) + (attVal * 0.40) + (90 * 0.10) + (88 * 0.10)))
+                ? Math.min(100, Math.round((avgMks * 0.40) + (attVal * 0.40) + (isDemo ? (90 * 0.10) + (88 * 0.10) : 0)))
                 : 0;
               setHealthScore(computedHealth);
             }

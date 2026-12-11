@@ -39,11 +39,12 @@ const AcademicHealth = () => {
   const studentDept = getNormalizedDepartment(user?.department || 'Computer Science');
   const studentSem = user?.semester || '3-1';
 
+  const isDemo = isDemoStudentAccount(user);
   const [loading, setLoading] = useState<boolean>(true);
-  const [actualAttendance, setActualAttendance] = useState<number>(100.0);
-  const [avgMarks, setAvgMarks] = useState<number>(85.0);
-  const [assignmentCompletion, setAssignmentCompletion] = useState<number>(90.0);
-  const [quizScore, setQuizScore] = useState<number>(88.0);
+  const [actualAttendance, setActualAttendance] = useState<number>(isDemo ? 100.0 : 0);
+  const [avgMarks, setAvgMarks] = useState<number>(isDemo ? 85.0 : 0);
+  const [assignmentCompletion, setAssignmentCompletion] = useState<number>(isDemo ? 90.0 : 0);
+  const [quizScore, setQuizScore] = useState<number>(isDemo ? 88.0 : 0);
   const [subjectImpacts, setSubjectImpacts] = useState<SubjectHealthImpact[]>([]);
 
   useEffect(() => {
@@ -136,6 +137,8 @@ const AcademicHealth = () => {
         }
 
         setActualAttendance(realAtt);
+        setAssignmentCompletion(isDemo ? 90.0 : 0);
+        setQuizScore(isDemo ? 88.0 : 0);
 
         const studentSeed = (user?.username || user?.name || 'student').length;
 
@@ -202,6 +205,9 @@ const AcademicHealth = () => {
   ));
 
   const getHealthBadge = (score: number) => {
+    if (!isDemo && avgMarks === 0 && actualAttendance === 0 && assignmentCompletion === 0 && quizScore === 0) {
+      return { label: 'Not Started Yet', color: 'bg-slate-100 text-slate-700 border-slate-200' };
+    }
     if (score >= 85) return { label: 'Excellent Health', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
     if (score >= 70) return { label: 'Good Standing', color: 'bg-blue-100 text-blue-800 border-blue-200' };
     if (score >= 60) return { label: 'Moderate Risk', color: 'bg-amber-100 text-amber-800 border-amber-200' };
