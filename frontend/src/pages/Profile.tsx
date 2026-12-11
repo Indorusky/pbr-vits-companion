@@ -209,10 +209,6 @@ const Profile = () => {
   };
 
   const startLiveFaceRegistration = async () => {
-    if (attemptsCount >= 4) {
-      alert("⚠️ Biometric Re-enrollment Limit Reached (3/3 attempts used).\n\nTo prevent security misuse, face re-enrollment is locked after 3 updates. Please contact Administrator to reset your limit.");
-      return;
-    }
 
     setIsModelsLoading(true);
     setFaceStatusText('Loading Face Recognition AI models...');
@@ -274,7 +270,7 @@ const Profile = () => {
                   localStorage.setItem(`campus_ai_face_enrollment_${user?.username || 'student'}`, payload);
                   localStorage.setItem(`campus_ai_profile_photo_${user?.username || 'student'}`, photoSnapUrl);
                   
-                  const nextAttempts = Math.min(4, attemptsCount + 1);
+                  const nextAttempts = attemptsCount + 1;
                   setAttemptsCount(nextAttempts);
                   localStorage.setItem(`campus_ai_attempts_${user?.username || 'student'}`, String(nextAttempts));
 
@@ -480,40 +476,19 @@ const Profile = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
-          <span className={`text-xs font-bold px-3 py-1.5 rounded-xl border flex items-center gap-1.5 shrink-0 ${
-            attemptsCount >= 4 
-              ? 'bg-red-50 text-red-700 border-red-200' 
-              : 'bg-blue-50 text-blue-700 border-blue-200'
-          }`}>
+          <span className="text-xs font-bold px-3 py-1.5 rounded-xl border flex items-center gap-1.5 shrink-0 bg-blue-50 text-blue-700 border-blue-200">
             <Camera className="w-3.5 h-3.5" />
-            <span>Attempts: {attemptsCount}/4 {attemptsCount >= 4 ? '(Locked)' : ''}</span>
+            <span>Multi-Lighting Face ID {faceRegistered ? '(Active)' : '(Ready)'}</span>
           </span>
 
-          {attemptsCount >= 4 ? (
-            resetRequestStatus === 'Pending' ? (
-              <span className="px-3.5 py-2 bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold rounded-xl flex items-center gap-1.5 shadow-sm">
-                <Clock className="w-3.5 h-3.5 text-amber-700" /> Request Pending Admin Approval
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSendResetRequest}
-                className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 hover:scale-105"
-              >
-                <Send className="w-4 h-4" />
-                <span>Send Reset Request to Admin</span>
-              </button>
-            )
-          ) : (
-            <button
-              type="button"
-              onClick={startLiveFaceRegistration}
-              className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 hover:scale-105"
-            >
-              <Camera className="w-4 h-4" />
-              <span>{faceRegistered ? 'Re-Enroll Face ID' : 'Enroll Face ID'}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={startLiveFaceRegistration}
+            className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 hover:scale-105"
+          >
+            <Camera className="w-4 h-4" />
+            <span>{faceRegistered ? 'Re-Enroll Face ID' : 'Enroll Face ID'}</span>
+          </button>
         </div>
       </header>
 
@@ -528,33 +503,16 @@ const Profile = () => {
             </span>
           </div>
           <p className="text-xs text-slate-300">
-            {attemptsCount >= 4
-              ? 'Max 4 biometric updates reached. Submit a reset request to Admin to unlock your next attempt.'
-              : 'Enrolls 4 multi-environment variants (Standard, High Brightness, Dim / Night Mode, Grayscale). Max 4 biometric updates allowed per account.'}
+            Enrolls 4 multi-environment variants (Standard, High Brightness, Dim / Night Mode, Grayscale) for accurate attendance verification.
           </p>
         </div>
 
-        {attemptsCount >= 4 ? (
-          resetRequestStatus === 'Pending' ? (
-            <div className="px-3.5 py-2 bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold rounded-xl flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-amber-400" /> Pending Admin Approval
-            </div>
-          ) : (
-            <button
-              onClick={handleSendResetRequest}
-              className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs rounded-xl shrink-0 flex items-center gap-1.5 transition-colors shadow-sm"
-            >
-              <Send className="w-3.5 h-3.5" /> Request Biometric Reset
-            </button>
-          )
-        ) : (
-          <button
-            onClick={startLiveFaceRegistration}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shrink-0 flex items-center gap-1.5 transition-colors"
-          >
-            <Sparkles className="w-3.5 h-3.5" /> Capture Live Face
-          </button>
-        )}
+        <button
+          onClick={startLiveFaceRegistration}
+          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shrink-0 flex items-center gap-1.5 transition-colors"
+        >
+          <Sparkles className="w-3.5 h-3.5" /> Capture Live Face
+        </button>
       </div>
 
       <form onSubmit={handleSave} className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 space-y-6">

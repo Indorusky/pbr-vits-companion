@@ -2279,11 +2279,6 @@ def register_face(req: FaceRegisterRequest, db: Session = Depends(get_db)):
     
     if enrollment:
         current_count = enrollment.enrollment_count or 1
-        if current_count >= 4:
-            raise HTTPException(
-                status_code=403,
-                detail="Biometric re-enrollment limit reached (4/4 attempts used). Please contact Administrator to reset your limit."
-            )
         enrollment.enrollment_count = current_count + 1
     else:
         enrollment = models.FaceEnrollment(student_id=req.student_id, enrollment_count=1)
