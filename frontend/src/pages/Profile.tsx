@@ -297,15 +297,6 @@ const Profile = () => {
                   if (res.ok) {
                     const data = await res.json();
                     if (data.enrollment_count !== undefined) setAttemptsCount(data.enrollment_count);
-                  } else {
-                    const errData = await res.json();
-                    if (res.status === 403) {
-                      setAttemptsCount(4);
-                      alert(`⚠️ ${errData.detail || 'Re-enrollment limit reached.'}`);
-                      setFaceStep('error');
-                      setFaceStatusText(errData.detail || 'Re-enrollment limit reached.');
-                      return;
-                    }
                   }
                 } catch (e) {
                   console.warn("Backend register-face failed, local storage fallback active", e);
