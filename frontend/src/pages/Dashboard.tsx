@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { SUBJECTS_DATABASE, getNormalizedDepartment } from '../utils/subjectsData';
+import { isDemoStudentAccount } from '../utils/academicData';
 
 interface SubjectInfo {
   name: string;
@@ -114,13 +115,14 @@ const Dashboard = () => {
       'Dr. Helen Hunt'
     ];
 
-    // Live class attendance calculation (20 classes held per subject)
+    const isDemo = isDemoStudentAccount(user);
+    // Live class attendance calculation (20 classes held per subject for demo only)
     const studentSeed = (user?.username || user?.name || 'student').length;
     const hash = idx * 7 + studentSeed * 13;
     const totalClassesHeld = 20;
     const attendedClasses = (studentSeed + idx) % 2 === 0 ? 20 : (studentSeed + idx) % 3 === 0 ? 18 : 14;
-    const attendanceVal = parseFloat(((attendedClasses / totalClassesHeld) * 100).toFixed(1));
-    const marksVal = 70 + ((hash + studentSeed) % 28); // 70 to 97%
+    const attendanceVal = isDemo ? parseFloat(((attendedClasses / totalClassesHeld) * 100).toFixed(1)) : 0;
+    const marksVal = isDemo ? (70 + ((hash + studentSeed) % 28)) : 0;
     
     const semChar = studentSem.charAt(0);
     const yrString = semChar === '1' ? '1st Year' :
@@ -144,30 +146,43 @@ const Dashboard = () => {
 
   useEffect(() => {
     setSubjects(generatedSubjects);
+    const isDemo = isDemoStudentAccount(user);
+    const summaryKey = `campus_ai_attendance_summary_${user?.username || 'guest'}`;
+
     if (generatedSubjects.length > 0) {
-      // Calculate live overall attendance identically to Attendance.tsx
-      const totalAttended = generatedSubjects.reduce((sum, s, idx) => {
+      const avgMks = Math.round(generatedSubjects.reduce((acc, s) => acc + s.marks, 0) / generatedSubjects.length);
+
+      // Check if cached summary exists for THIS user
+      try {
+        const cached = localStorage.getItem(summaryKey);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed.overall_percentage !== undefined) {
+            setAttendance(parsed.overall_percentage);
+            const hasActivity = avgMks > 0 || parsed.overall_percentage > 0;
+            const computedHealth = hasActivity
+              ? Math.min(100, Math.round((avgMks * 0.40) + (parsed.overall_percentage * 0.40) + (90 * 0.10) + (88 * 0.10)))
+              : 0;
+            setHealthScore(computedHealth);
+            return;
+          }
+        }
+      } catch { /* ignore */ }
+
+      if (!isDemo) {
+        setAttendance(0);
+        setHealthScore(0);
+        return;
+      }
+
+      // Calculate live overall attendance for demo accounts
+      const totalAttended = generatedSubjects.reduce((sum, _s, idx) => {
         const studentSeed = (user?.username || user?.name || 'student').length;
         const attended = (studentSeed + idx) % 2 === 0 ? 20 : (studentSeed + idx) % 3 === 0 ? 18 : 14;
         return sum + attended;
       }, 0);
       const totalHeld = generatedSubjects.length * 20;
       const avgAtt = totalHeld > 0 ? parseFloat(((totalAttended / totalHeld) * 100).toFixed(1)) : 92.0;
-      const avgMks = Math.round(generatedSubjects.reduce((acc, s) => acc + s.marks, 0) / generatedSubjects.length);
-      
-      // Check if cached summary exists
-      try {
-        const cached = localStorage.getItem('campus_ai_attendance_summary');
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed.overall_percentage !== undefined) {
-            setAttendance(parsed.overall_percentage);
-            const computedHealth = Math.min(100, Math.round((avgMks * 0.40) + (parsed.overall_percentage * 0.40) + (90 * 0.10) + (88 * 0.10)));
-            setHealthScore(computedHealth);
-            return;
-          }
-        }
-      } catch { /* ignore */ }
 
       setAttendance(avgAtt);
       const computedHealth = Math.min(100, Math.round((avgMks * 0.40) + (avgAtt * 0.40) + (90 * 0.10) + (88 * 0.10)));
@@ -179,6 +194,18 @@ const Dashboard = () => {
   const [selectedSubject, setSelectedSubject] = useState<SubjectInfo | null>(null);
   const [showCalculator, setShowCalculator] = useState<boolean>(false);
   const [showHealthBreakdown, setShowHealthBreakdown] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!showCalculator && !showHealthBreakdown) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowCalculator(false);
+        setShowHealthBreakdown(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showCalculator, showHealthBreakdown]);
   const [showAddAnnouncement, setShowAddAnnouncement] = useState<boolean>(false);
   const [newAnnouncementText, setNewAnnouncementText] = useState<string>('');
   const [apiConnected, setApiConnected] = useState<boolean>(false);
@@ -243,7 +270,10 @@ const Dashboard = () => {
               const attVal = realOverallAtt !== undefined ? realOverallAtt : (
                 updatedSubjects.reduce((acc, s) => acc + s.attendance, 0) / updatedSubjects.length
               );
-              const computedHealth = Math.min(100, Math.round((avgMks * 0.40) + (attVal * 0.40) + (90 * 0.10) + (88 * 0.10)));
+              const hasActivity = avgMks > 0 || attVal > 0;
+              const computedHealth = hasActivity
+                ? Math.min(100, Math.round((avgMks * 0.40) + (attVal * 0.40) + (90 * 0.10) + (88 * 0.10)))
+                : 0;
               setHealthScore(computedHealth);
             }
             setApiConnected(true);

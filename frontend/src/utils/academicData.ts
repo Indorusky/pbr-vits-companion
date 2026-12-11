@@ -41,6 +41,11 @@ export interface StudentAcademicProfile {
   semesters: SemesterAcademicRecord[];
 }
 
+export const isDemoStudentAccount = (user?: { username?: string } | null): boolean => {
+  const uname = (user?.username || '').trim().toLowerCase();
+  return uname === 'student' || uname === 'alex_johnson';
+};
+
 const STORAGE_KEY = 'campus_ai_academic_profiles';
 
 const SEMESTERS_ORDER = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2'];
@@ -90,6 +95,58 @@ export const generateDefaultAcademicProfile = (
   const dept = getNormalizedDepartment(student.department || 'Computer Science and Engineering (CSE)');
   const currentSem = student.semester || '4-1';
   const currentYr = student.year || getYearFromSem(currentSem);
+
+  if (!isDemoStudentAccount(student)) {
+    const subjectsList = SUBJECTS_DATABASE[dept]?.[currentSem] || [
+      'Core Engineering Subject 1',
+      'Core Engineering Subject 2',
+      'Applied Laboratory Course',
+      'Engineering Mathematics & Analytics'
+    ];
+    const cleanSubjects: SubjectGradeRecord[] = subjectsList.map((subjName, sIdx) => {
+      const isLab = subjName.toLowerCase().includes('lab') || subjName.toLowerCase().includes('manual') || subjName.toLowerCase().includes('project');
+      return {
+        subject: subjName,
+        code: `${dept.substring(0, 2).toUpperCase()}${currentSem.replace('-', '')}0${sIdx + 1}${isLab ? 'L' : ''}`,
+        credits: isLab ? 1.5 : 3.0,
+        internal: 0,
+        quiz: 0,
+        assignment: 0,
+        finalExam: 0,
+        total: 0,
+        grade: 'Pending',
+        gradePoints: 0,
+        isFinalExamCompleted: false
+      };
+    });
+    const totalCredits = cleanSubjects.reduce((sum, s) => sum + s.credits, 0);
+    return {
+      id: student.id || username,
+      username,
+      name,
+      rollNumber: roll,
+      department: dept,
+      currentSemester: currentSem,
+      currentYear: currentYr,
+      cgpa: 0,
+      overallPercentage: 0,
+      completedSemestersCount: 0,
+      totalCreditsCompleted: 0,
+      academicStanding: 'New Enrollment (No Grades Yet)',
+      semesters: [
+        {
+          semester: currentSem,
+          year: getYearFromSem(currentSem),
+          isCurrentOngoing: true,
+          sgpa: 0,
+          credits: totalCredits,
+          percentage: 0,
+          status: 'In Progress',
+          subjects: cleanSubjects
+        }
+      ]
+    };
+  }
 
   const studentSeed = hashString(roll + username);
   // ~1 in 20 students (5%) has an academic backlog / lower GPA in past semesters

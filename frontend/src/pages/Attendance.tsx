@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Percent, Clock, Calculator, ListTodo, AlertTriangle, CheckCircle, Camera, Video, Check, Lock, RotateCcw, Calendar, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { isDemoStudentAccount } from '../utils/academicData';
 import { loadFaceApiModels, getFaceEmbedding } from '../utils/faceRecognition';
 import { API_BASE_URL } from '../config';
 import { getNormalizedDepartment, getTimetableScheduleForDay, parseTimeToMinutes, formatMinutesToHHMM, type UnifiedPeriodSchedule } from '../utils/subjectsData';
@@ -240,15 +241,19 @@ const Attendance = () => {
         });
 
         // Compute dynamic subject breakdown based on actual period presence
+        const isDemo = isDemoStudentAccount(user);
         const uniqueSubjects = Array.from(new Set(todaySchedule.map(item => item.subject)));
         const syncedSubjects: SubjectAttendance[] = uniqueSubjects.map((subj) => {
           const presentCount = sanitizedHistory.reduce((acc: number, d: any) => {
             return acc + (d.records || []).filter((r: any) => r.subject === subj && r.status === 'Present').length;
           }, 0);
-          const total = 20;
-          const attended = Math.max(presentCount, 15);
-          const absent = total - attended;
-          const percentage = parseFloat(((attended / total) * 100).toFixed(1));
+          const recordedCount = sanitizedHistory.reduce((acc: number, d: any) => {
+            return acc + (d.records || []).filter((r: any) => r.subject === subj).length;
+          }, 0);
+          const total = isDemo ? 20 : recordedCount;
+          const attended = isDemo ? Math.max(presentCount, 15) : presentCount;
+          const absent = Math.max(0, total - attended);
+          const percentage = total > 0 ? parseFloat(((attended / total) * 100).toFixed(1)) : 0;
           return {
             subject: subj,
             total,
@@ -267,8 +272,8 @@ const Attendance = () => {
 
         setStats(updatedStats);
         try {
-          localStorage.setItem('campus_ai_attendance_summary', JSON.stringify({
-            overall_percentage: updatedStats.overall_percentage !== undefined ? updatedStats.overall_percentage : 93.8
+          localStorage.setItem(`campus_ai_attendance_summary_${user?.username || 'guest'}`, JSON.stringify({
+            overall_percentage: updatedStats.overall_percentage !== undefined ? updatedStats.overall_percentage : (isDemo ? 93.8 : 0)
           }));
         } catch { /* ignore */ }
 
@@ -285,11 +290,23 @@ const Attendance = () => {
       setLoading(false);
     }
 
+    const isDemo = isDemoStudentAccount(user);
     const fallbackSubjects: SubjectAttendance[] = todaySchedule.map((item) => {
-      const total = 20;
-      const attended = 18;
-      const absent = total - attended;
-      const percentage = parseFloat(((attended / total) * 100).toFixed(1));
+      const periodKey = `att_marked_${todayStr}_period_${item.period}_${user?.username || 'student'}`;
+      const localRecord = localStorage.getItem(periodKey);
+      let isLocallyPresent = false;
+      if (localRecord) {
+        try {
+          const parsed = JSON.parse(localRecord);
+          isLocallyPresent = (parsed.status === 'PRESENT' || parsed.status === 'Present');
+        } catch {
+          isLocallyPresent = false;
+        }
+      }
+      const total = isDemo ? 20 : (isLocallyPresent ? 1 : 0);
+      const attended = isDemo ? 18 : (isLocallyPresent ? 1 : 0);
+      const absent = Math.max(0, total - attended);
+      const percentage = total > 0 ? parseFloat(((attended / total) * 100).toFixed(1)) : 0;
       return {
         subject: item.subject,
         total,
@@ -302,7 +319,7 @@ const Attendance = () => {
     const totalClasses = fallbackSubjects.reduce((acc, s) => acc + s.total, 0);
     const presentClasses = fallbackSubjects.reduce((acc, s) => acc + s.attended, 0);
     const absentClasses = totalClasses - presentClasses;
-    const overallPercentage = totalClasses > 0 ? parseFloat(((presentClasses / totalClasses) * 100).toFixed(1)) : 90.0;
+    const overallPercentage = totalClasses > 0 ? parseFloat(((presentClasses / totalClasses) * 100).toFixed(1)) : (isDemo ? 90.0 : 0);
 
     const fallbackStats = {
       overall_percentage: overallPercentage,
@@ -341,13 +358,13 @@ const Attendance = () => {
           })
         }
       ],
-      face_registered: true,
+      face_registered: isDemo ? true : Boolean(localStorage.getItem(`campus_ai_face_enrolled_${user?.username || 'student'}`)),
       semester: studentSem
     };
 
     setStats(fallbackStats);
     try {
-      localStorage.setItem('campus_ai_attendance_summary', JSON.stringify({
+      localStorage.setItem(`campus_ai_attendance_summary_${user?.username || 'guest'}`, JSON.stringify({
         overall_percentage: overallPercentage
       }));
     } catch { /* ignore */ }

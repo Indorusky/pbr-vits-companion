@@ -20,6 +20,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config';
 import { SUBJECTS_DATABASE, getNormalizedDepartment } from '../utils/subjectsData';
+import { isDemoStudentAccount } from '../utils/academicData';
 
 interface SubjectHealthImpact {
   name: string;
@@ -109,7 +110,8 @@ const AcademicHealth = () => {
           fetch(`${API_BASE_URL}/marks?student_id=${user?.id || 1}&semester=${studentSem}`, { headers }).catch(() => null)
         ]);
 
-        let realAtt = 88.5;
+        const isDemo = isDemoStudentAccount(user);
+        let realAtt = isDemo ? 88.5 : 0;
         let attSubjectMap: Record<string, number> = {};
 
         if (attRes && attRes.ok) {
@@ -138,19 +140,22 @@ const AcademicHealth = () => {
         const studentSeed = (user?.username || user?.name || 'student').length;
 
         const computedImpacts: SubjectHealthImpact[] = semesterSubjectsList.map((name, idx) => {
-          const sAtt = attSubjectMap[name] !== undefined 
-            ? attSubjectMap[name] 
-            : parseFloat((((((studentSeed + idx) % 2 === 0 ? 4 : 3) / 4) * 100)).toFixed(1));
-          
+          const sAtt = attSubjectMap[name] !== undefined
+            ? attSubjectMap[name]
+            : (isDemo ? parseFloat((((((studentSeed + idx) % 2 === 0 ? 4 : 3) / 4) * 100)).toFixed(1)) : 0);
+
           const sMarks = subjectMarksMap[name] !== undefined && subjectMarksMap[name] > 0
             ? subjectMarksMap[name]
-            : (72 + ((studentSeed * 3 + idx * 7) % 26));
+            : (isDemo ? (72 + ((studentSeed * 3 + idx * 7) % 26)) : 0);
 
           const subjHealth = Math.round((sMarks * 0.5) + (sAtt * 0.5));
           let status: 'excellent' | 'good' | 'warning' = 'good';
           let impactReason = 'Balanced marks and attendance';
 
-          if (sAtt < 75) {
+          if (!isDemo && sAtt === 0 && sMarks === 0) {
+            status = 'good';
+            impactReason = 'No attendance or marks recorded yet';
+          } else if (sAtt < 75) {
             status = 'warning';
             impactReason = `Attendance shortage (${sAtt}%) dragging down performance health`;
           } else if (sMarks >= 85 && sAtt >= 85) {

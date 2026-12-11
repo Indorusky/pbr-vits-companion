@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import React from 'react';
 import Events from './Events';
 import Placements from './Placements';
@@ -83,35 +83,35 @@ describe('Placements Component', () => {
     expect(screen.getByText('Stripe Payments Inc.')).toBeDefined();
   });
 
-  it('opens application modal when clicking Apply Now, fills details, and submits', () => {
+  it('opens application modal when clicking Apply with Resume, fills details, and submits', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<Placements />);
 
-    const applyButtons = screen.getAllByText('Apply Now');
+    const applyButtons = screen.getAllByText('Apply with Resume');
     fireEvent.click(applyButtons[0]);
 
-    expect(screen.getByText('Job Application')).toBeDefined();
+    expect(screen.getByText('Placement Application Request')).toBeDefined();
 
-    const nameInput = screen.getByPlaceholderText('Enter your full name');
-    const emailInput = screen.getByPlaceholderText('e.g. email@example.com');
-    const phoneInput = screen.getByPlaceholderText('e.g. +1 (555) 000-0000');
+    const inputs = document.querySelectorAll('form input');
+    fireEvent.change(inputs[0], { target: { value: 'Jane Doe' } });
+    fireEvent.change(inputs[1], { target: { value: '22731A0501' } });
+    fireEvent.change(inputs[2], { target: { value: 'jane@example.com' } });
+    fireEvent.change(inputs[3], { target: { value: '123-456-7890' } });
 
-    fireEvent.change(nameInput, { target: { value: 'Jane Doe' } });
-    fireEvent.change(emailInput, { target: { value: 'jane@example.com' } });
-    fireEvent.change(phoneInput, { target: { value: '123-456-7890' } });
-
-    const fileInput = document.getElementById('resume-upload') as HTMLInputElement;
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File(['dummy content'], 'resume.pdf', { type: 'application/pdf' });
     fireEvent.change(fileInput, { target: { files: [file] } });
 
-    expect(screen.getByText('Selected: resume.pdf')).toBeDefined();
+    expect(screen.getByText('resume.pdf')).toBeDefined();
 
-    const submitButton = screen.getByRole('button', { name: 'Submit Application' });
+    const submitButton = screen.getByRole('button', { name: 'Submit Application Request' });
     fireEvent.submit(submitButton.closest('form')!);
 
-    expect(screen.queryByText('Job Application')).toBeNull();
-
-    const exactAppliedButtons = screen.getAllByText(/^Applied$/);
-    expect(exactAppliedButtons.length).toBe(2);
+    await waitFor(() => {
+      expect(screen.queryByText('Placement Application Request')).toBeNull();
+    });
+    expect(alertSpy).toHaveBeenCalled();
+    alertSpy.mockRestore();
   });
 });
 
@@ -129,55 +129,61 @@ describe('Quizzes Component', () => {
     render(<Quizzes />);
     
     // Default student (Alex) is 3rd Year, 3-1.
-    // They should see "Data Structures & Algorithmic Complexity" (3rd Year, 3-1)
-    expect(screen.getByText('Data Structures & Algorithmic Complexity')).toBeDefined();
+    // They should see "TCP/IP Model & Routing Protocols" (3rd Year, 3-1)
+    expect(screen.getByText('TCP/IP Model & Routing Protocols')).toBeDefined();
     
-    // They should NOT see Laplace Transform (2nd Year) or Quantum Mechanics (1st Year)
-    expect(screen.queryByText('Laplace Transform & Integration Foundations')).toBeNull();
-    expect(screen.queryByText('Quantum Mechanics & Optics Quiz')).toBeNull();
+    // They should NOT see 2nd Year or 1st Year quizzes
+    expect(screen.queryByText('SQL, Normalization & ACID Transactions')).toBeNull();
+    expect(screen.queryByText('Pointers, Memory Allocation & Structures')).toBeNull();
   });
 
   it('shows all quizzes for faculty, allows uploading a quiz, and reflects for the student', () => {
     // 1. Render as faculty to upload the quiz
     mockViewMode = 'faculty';
-    const { rerender } = render(<Quizzes />);
+    render(<Quizzes />);
 
     // Faculty should see all quizzes
-    expect(screen.getByText('Data Structures & Algorithmic Complexity')).toBeDefined();
-    expect(screen.getByText('Laplace Transform & Integration Foundations')).toBeDefined();
-    expect(screen.getByText('Quantum Mechanics & Optics Quiz')).toBeDefined();
+    expect(screen.getByText('TCP/IP Model & Routing Protocols')).toBeDefined();
+    expect(screen.getByText('SQL, Normalization & ACID Transactions')).toBeDefined();
+    expect(screen.getByText('Pointers, Memory Allocation & Structures')).toBeDefined();
 
-    // Click "Create Quiz" button
-    const createButton = screen.getByRole('button', { name: /Create Quiz/ });
+    // Click "Create New Quiz" button
+    const createButton = screen.getByRole('button', { name: /Create New Quiz/ });
     fireEvent.click(createButton);
 
     // Verify modal is open
-    expect(screen.getByText('Create Subject Quiz')).toBeDefined();
+    const submitBtn = screen.getByRole('button', { name: 'Publish Quiz' });
+    expect(submitBtn).toBeDefined();
 
     // Fill new quiz fields
-    const titleInput = screen.getByPlaceholderText('e.g. Relational Databases Midterm Review');
+    const titleInput = screen.getByPlaceholderText('e.g. Deep Learning Transformer Architectures Quiz');
     fireEvent.change(titleInput, { target: { value: 'Database Management Basics' } });
 
-    // Select Target Year, Target Semester, and Target Department
-    const yearSelect = screen.getByLabelText('Target Academic Year');
-    const semSelect = screen.getByLabelText('Target Semester');
-    const deptSelect = screen.getByLabelText('Target Department');
-    fireEvent.change(yearSelect, { target: { value: '3rd Year' } });
-    fireEvent.change(semSelect, { target: { value: '3-1' } });
-    fireEvent.change(deptSelect, { target: { value: 'Computer Science and Engineering (CSE)' } });
+    // Select Target Department, Academic Year, and Semester
+    const selects = document.querySelectorAll('form select');
+    fireEvent.change(selects[0], { target: { value: 'Computer Science and Engineering (CSE)' } });
+    fireEvent.change(selects[1], { target: { value: '3rd Year' } });
+    fireEvent.change(selects[2], { target: { value: '3-1' } });
 
     // Fill Q1 and Q2 details
-    const q1TextInput = screen.getByPlaceholderText('e.g. Which language runs in a web browser?');
-    const q2TextInput = screen.getByPlaceholderText('e.g. Is CSS a programming language?');
+    const q1TextInput = screen.getByPlaceholderText('Enter Question 1 text...');
+    const q1OptA = screen.getByPlaceholderText('Option A (e.g. Self-Attention)');
+    const q1OptB = screen.getByPlaceholderText('Option B (e.g. Recurrence)');
+    const q2TextInput = screen.getByPlaceholderText('Enter Question 2 text...');
+    const q2OptA = screen.getByPlaceholderText('Option A (e.g. True)');
+    const q2OptB = screen.getByPlaceholderText('Option B (e.g. False)');
     fireEvent.change(q1TextInput, { target: { value: 'What does SQL stand for?' } });
+    fireEvent.change(q1OptA, { target: { value: 'Structured Query Language' } });
+    fireEvent.change(q1OptB, { target: { value: 'Simple Query List' } });
     fireEvent.change(q2TextInput, { target: { value: 'What is a primary key?' } });
+    fireEvent.change(q2OptA, { target: { value: 'Unique row identifier' } });
+    fireEvent.change(q2OptB, { target: { value: 'Duplicate index' } });
 
     // Submit form
-    const submitBtn = screen.getByRole('button', { name: 'Create Quiz Challenge' });
     fireEvent.submit(submitBtn.closest('form')!);
 
     // Modal should close
-    expect(screen.queryByText('Create Subject Quiz')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Publish Quiz' })).toBeNull();
 
     // Faculty should now see the new quiz in the list
     expect(screen.getByText('Database Management Basics')).toBeDefined();
@@ -187,11 +193,11 @@ describe('Quizzes Component', () => {
     mockViewMode = 'student';
     render(<Quizzes />);
 
-    // Student should see "Data Structures" AND the new "Database Management Basics" (both are 3rd Year, 3-1)
-    expect(screen.getByText('Data Structures & Algorithmic Complexity')).toBeDefined();
+    // Student should see 3-1 quiz AND the new "Database Management Basics" (both are 3rd Year, 3-1)
+    expect(screen.getByText('TCP/IP Model & Routing Protocols')).toBeDefined();
     expect(screen.getByText('Database Management Basics')).toBeDefined();
 
     // Student should still NOT see other years' quizzes
-    expect(screen.queryByText('Laplace Transform & Integration Foundations')).toBeNull();
+    expect(screen.queryByText('SQL, Normalization & ACID Transactions')).toBeNull();
   });
 });

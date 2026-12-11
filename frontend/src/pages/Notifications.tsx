@@ -66,9 +66,8 @@ const INITIAL_EMAILS: EmailLog[] = [
 const Notifications = () => {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<LiveNotification[]>(INITIAL_NOTIFS);
-  const [emails] = useState<EmailLog[]>(INITIAL_EMAILS);
-
   const studentEmail = user?.email || 'student.user@campus.edu';
+  const emails: EmailLog[] = INITIAL_EMAILS.map(e => ({ ...e, to: studentEmail }));
 
   const handleMarkAllRead = () => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));

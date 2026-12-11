@@ -93,19 +93,45 @@ const AdminDashboard = () => {
 
 
   const fetchInfra = async () => {
+    let loadedUsers = false;
     try {
       const response = await fetch(`${API_BASE_URL}/users`);
       if (response.ok) {
         const data = await response.json();
-        setStudentCount(data.filter((a: any) => a.role === 'student').length);
-        setFacultyCount(data.filter((a: any) => a.role === 'faculty').length);
+        if (Array.isArray(data)) {
+          setStudentCount(data.filter((a: any) => a.role === 'student').length);
+          setFacultyCount(data.filter((a: any) => a.role === 'faculty').length);
+          loadedUsers = true;
+        }
       }
     } catch (e) {
       console.warn(e);
     }
 
+    if (!loadedUsers) {
+      try {
+        const localAccounts = JSON.parse(localStorage.getItem('campus_ai_accounts') || '[]');
+        if (Array.isArray(localAccounts) && localAccounts.length > 0) {
+          setStudentCount(localAccounts.filter((a: any) => a.role === 'student').length);
+          setFacultyCount(localAccounts.filter((a: any) => a.role === 'faculty').length);
+        }
+      } catch { /* ignore */ }
+    }
+
     try {
-      setDepartments(JSON.parse(localStorage.getItem('campus_ai_departments') || '[]'));
+      const savedDepts = JSON.parse(localStorage.getItem('campus_ai_departments') || '[]');
+      if (Array.isArray(savedDepts) && savedDepts.length > 0) {
+        setDepartments(savedDepts);
+      } else {
+        setDepartments([
+          { id: '1', name: 'Electrical and Electronics Engineering (EEE)', code: 'EEE' },
+          { id: '2', name: 'CSE AI', code: 'CSE-AI' },
+          { id: '3', name: 'CSE AIML', code: 'CSE-AIML' },
+          { id: '4', name: 'Computer Science and Engineering (CSE)', code: 'CSE' },
+          { id: '5', name: 'Electronics and Communication Engineering (ECE)', code: 'ECE' },
+          { id: '6', name: 'Civil Engineering', code: 'CE' },
+        ]);
+      }
       setSubjects(JSON.parse(localStorage.getItem('campus_ai_subjects') || '[]'));
     } catch { /* ignore */ }
   };

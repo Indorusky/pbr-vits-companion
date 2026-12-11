@@ -1053,7 +1053,7 @@ def get_users(
     if role:
         query = query.filter(models.User.role == role)
         
-    users_list = query.all()
+    users_list = query.order_by(models.User.id).all()
     
     if search:
         search_lower = search.lower()

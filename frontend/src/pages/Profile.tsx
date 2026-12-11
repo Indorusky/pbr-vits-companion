@@ -5,7 +5,7 @@ import { API_BASE_URL, cachedFetch } from '../config';
 import { loadFaceApiModels, getFaceEmbedding } from '../utils/faceRecognition';
 
 const Profile = () => {
-  const { user, login } = useAuth();
+  const { user, login, viewMode } = useAuth();
   const [rollNo, setRollNo] = useState(user?.roll_number || '');
   const [section, setSection] = useState(user?.section || 'Section A');
   const [semester, setSemester] = useState(user?.semester || 'Semester 1');
@@ -530,7 +530,7 @@ const Profile = () => {
           <p className="text-xs text-slate-300">
             {attemptsCount >= 3
               ? 'Max 3 biometric updates reached. Submit a reset request to Admin to unlock your next attempt.'
-              : 'Enrolls 4 multi-environment variants (Standard, High Brightness, Dim / Night Mode, Grayscale). Max 3 biometric updates allowed per student.'}
+              : 'Enrolls 4 multi-environment variants (Standard, High Brightness, Dim / Night Mode, Grayscale). Max 3 biometric updates allowed per account.'}
           </p>
         </div>
 
@@ -589,7 +589,9 @@ const Profile = () => {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">Roll Number</label>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">
+              {viewMode === 'faculty' ? 'Faculty ID / Employee ID' : viewMode === 'admin' ? 'Admin ID' : 'Roll Number'}
+            </label>
             <input
               type="text"
               value={rollNo}

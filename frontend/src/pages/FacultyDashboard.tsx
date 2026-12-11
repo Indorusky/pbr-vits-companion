@@ -309,16 +309,26 @@ const FacultyDashboard = () => {
       }
     }
 
-    // Merge default students if not already present
-    const existingRolls = new Set(loadedStudents.map(s => (s.roll_number || s.name || '').toLowerCase()));
-    DEFAULT_STUDENT_ACCOUNTS.forEach(defSt => {
-      if (!existingRolls.has((defSt.roll_number || '').toLowerCase()) && !existingRolls.has((defSt.name || '').toLowerCase())) {
-        loadedStudents.push(defSt);
+    // Merge default students and deduplicate by roll_number / name / username
+    const seenKeys = new Set<string>();
+    const dedupedStudents: StudentAccount[] = [];
+    const addUniqueStudent = (st: StudentAccount) => {
+      const rollKey = (st.roll_number || '').trim().toLowerCase();
+      const nameKey = (st.name || '').trim().toLowerCase();
+      const userKey = (st.username || '').trim().toLowerCase();
+      if ((rollKey && seenKeys.has(`r:${rollKey}`)) || (nameKey && seenKeys.has(`n:${nameKey}`)) || (userKey && seenKeys.has(`u:${userKey}`))) {
+        return;
       }
-    });
+      if (rollKey) seenKeys.add(`r:${rollKey}`);
+      if (nameKey) seenKeys.add(`n:${nameKey}`);
+      if (userKey) seenKeys.add(`u:${userKey}`);
+      dedupedStudents.push(st);
+    };
+    loadedStudents.forEach(addUniqueStudent);
+    DEFAULT_STUDENT_ACCOUNTS.forEach(addUniqueStudent);
 
     // Populate each student's CGPA from academic profile
-    const enhancedStudents = loadedStudents.map(st => {
+    const enhancedStudents = dedupedStudents.map(st => {
       const prof = getStudentAcademicProfile(st);
       return {
         ...st,
@@ -696,7 +706,7 @@ const FacultyDashboard = () => {
                 <div className="flex items-center space-x-2 self-end sm:self-auto">
                   <button
                     onClick={(e) => openGpaManagerModal(st, e)}
-                    className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors border border-indigo-200"
+                    className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors border border-indigo-200 shrink-0 whitespace-nowrap"
                   >
                     <Layers className="w-3.5 h-3.5" /> Manage SGPAs & CGPA
                   </button>
