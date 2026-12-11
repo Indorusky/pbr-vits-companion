@@ -125,23 +125,30 @@ const Assignments = () => {
   const userSem = user?.semester || '3-1';
   const studentId = user?.roll_number || user?.username || 'student_1';
 
-  // Filter state (Default to 'All' so students see all published assignments without lockout)
-  const [selectedDept, setSelectedDept] = useState<string>('All');
-  const [selectedSem, setSelectedSem] = useState<string>('All');
+  // Filter state (Students are locked to their own department & semester)
+  const [selectedDept, setSelectedDept] = useState<string>(isFacultyOrAdmin ? 'All' : userDept);
+  const [selectedSem, setSelectedSem] = useState<string>(isFacultyOrAdmin ? 'All' : userSem);
   const [selectedSubject, setSelectedSubject] = useState<string>('All');
   const [selectedStatus, setSelectedStatus] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // Assignments State
+  useEffect(() => {
+    if (!isFacultyOrAdmin) {
+      setSelectedDept(userDept);
+      setSelectedSem(userSem);
+    }
+  }, [isFacultyOrAdmin, userDept, userSem]);
+
+  // Assignments State (start empty unless backend/faculty/admin has posted assignments)
   const [assignments, setAssignments] = useState<Assignment[]>(() => {
     try {
       const saved = localStorage.getItem('campus_ai_assignments_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch { /* ignore */ }
-    return INITIAL_ASSIGNMENTS;
+    return [];
   });
 
   const fetchAssignments = async () => {
@@ -419,27 +426,35 @@ const Assignments = () => {
             <span className="hidden sm:inline">Filter</span>
           </div>
 
-          <select
-            value={selectedDept}
-            onChange={(e) => setSelectedDept(e.target.value)}
-            className="bg-slate-50 border border-slate-200 text-xs font-semibold rounded-lg p-2 text-slate-700 focus:outline-none max-w-[150px] sm:max-w-none"
-          >
-            <option value="All">All Depts</option>
-            {DEPARTMENTS_LIST.map(d => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
+          {isFacultyOrAdmin ? (
+            <>
+              <select
+                value={selectedDept}
+                onChange={(e) => setSelectedDept(e.target.value)}
+                className="bg-slate-50 border border-slate-200 text-xs font-semibold rounded-lg p-2 text-slate-700 focus:outline-none max-w-[150px] sm:max-w-none"
+              >
+                <option value="All">All Depts</option>
+                {DEPARTMENTS_LIST.map(d => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
 
-          <select
-            value={selectedSem}
-            onChange={(e) => setSelectedSem(e.target.value)}
-            className="bg-slate-50 border border-slate-200 text-xs font-semibold rounded-lg p-2 text-slate-700 focus:outline-none"
-          >
-            <option value="All">All Semesters</option>
-            {SEMESTERS_LIST.map(s => (
-              <option key={s} value={s}>Sem {s}</option>
-            ))}
-          </select>
+              <select
+                value={selectedSem}
+                onChange={(e) => setSelectedSem(e.target.value)}
+                className="bg-slate-50 border border-slate-200 text-xs font-semibold rounded-lg p-2 text-slate-700 focus:outline-none"
+              >
+                <option value="All">All Semesters</option>
+                {SEMESTERS_LIST.map(s => (
+                  <option key={s} value={s}>Sem {s}</option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <span className="px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold rounded-lg">
+              Sem {userSem}
+            </span>
+          )}
 
           {!isFacultyOrAdmin && (
             <select

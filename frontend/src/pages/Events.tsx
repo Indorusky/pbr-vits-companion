@@ -62,7 +62,7 @@ const Events = () => {
     } catch {
       // ignore
     }
-    return INITIAL_EVENTS;
+    return [];
   });
 
   // Create event modal state

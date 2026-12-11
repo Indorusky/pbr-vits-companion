@@ -292,12 +292,12 @@ const Quizzes = () => {
       if (saved) {
         const parsed = JSON.parse(saved) as Quiz[];
         const customQuizzes = parsed.filter(q => !q.isDefault);
-        return [...DEFAULT_QUIZZES, ...customQuizzes];
+        return customQuizzes;
       }
     } catch {
       // ignore
     }
-    return DEFAULT_QUIZZES;
+    return [];
   });
 
   const fetchQuizzes = async () => {
@@ -319,10 +319,8 @@ const Quizzes = () => {
             isDefault: false,
             questions: d.questions || []
           }));
-          const titles = new Set(mapped.map(m => m.title));
-          const merged = [...mapped, ...DEFAULT_QUIZZES.filter(dq => !titles.has(dq.title))];
-          setQuizzes(merged);
-          localStorage.setItem('campus_ai_quizzes', JSON.stringify(merged));
+          setQuizzes(mapped);
+          localStorage.setItem('campus_ai_quizzes', JSON.stringify(mapped));
         }
       }
     } catch (e) {

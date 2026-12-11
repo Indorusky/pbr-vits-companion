@@ -31,15 +31,45 @@ describe('Events Component', () => {
     cleanup();
   });
 
-  it('renders INITIAL_EVENTS with entry fees', () => {
+  it('starts empty when no events are posted, and renders posted events with entry fees', () => {
+    render(<Events />);
+    expect(screen.queryByText('CodeRed National AI Hackathon 2026')).toBeNull();
+    cleanup();
+
+    localStorage.setItem('campus_ai_events', JSON.stringify([
+      {
+        id: 'e1',
+        title: 'CodeRed National AI Hackathon 2026',
+        category: 'Hackathon',
+        date: 'Sep 10-12, 2026',
+        location: 'Campus Auditorium & Labs',
+        registered: false,
+        maxAttendees: 500,
+        description: '48-hour AI challenge.',
+        bannerGradient: 'from-blue-600 to-cyan-500',
+        entryFee: '$10'
+      }
+    ]));
     render(<Events />);
     expect(screen.getAllByText('CodeRed National AI Hackathon 2026').length).toBeGreaterThan(0);
     expect(screen.getByText('Fee: $10')).toBeDefined();
-    expect(screen.getByText('Fee: $5')).toBeDefined();
-    expect(screen.getByText('Fee: Free')).toBeDefined();
   });
 
   it('opens registration modal when clicking Register, fills details, and submits', () => {
+    localStorage.setItem('campus_ai_events', JSON.stringify([
+      {
+        id: 'e1',
+        title: 'CodeRed National AI Hackathon 2026',
+        category: 'Hackathon',
+        date: 'Sep 10-12, 2026',
+        location: 'Campus Auditorium & Labs',
+        registered: false,
+        maxAttendees: 500,
+        description: '48-hour AI challenge.',
+        bannerGradient: 'from-blue-600 to-cyan-500',
+        entryFee: '$10'
+      }
+    ]));
     render(<Events />);
     
     const registerButtons = screen.getAllByText('Get Ticket / Register');
@@ -76,14 +106,46 @@ describe('Placements Component', () => {
     cleanup();
   });
 
-  it('renders list of job openings', () => {
+  it('starts empty when no jobs are posted, and renders posted job openings', () => {
+    render(<Placements />);
+    expect(screen.queryByText('Google DeepMind Technologies')).toBeNull();
+    cleanup();
+
+    localStorage.setItem('campus_ai_jobs', JSON.stringify([
+      {
+        id: 'job_1',
+        company: 'Google DeepMind Technologies',
+        role: 'Associate Software Engineer',
+        package: '$145,000',
+        location: 'Bengaluru',
+        deadline: 'Sep 15, 2026',
+        minCgpa: 7.0,
+        eligibleBranches: ['All'],
+        type: 'Full-Time',
+        description: 'AI engineering role.',
+        status: 'Open'
+      }
+    ]));
     render(<Placements />);
     expect(screen.getByText('Google DeepMind Technologies')).toBeDefined();
-    expect(screen.getByText('OpenAI Corporation')).toBeDefined();
-    expect(screen.getByText('Stripe Payments Inc.')).toBeDefined();
   });
 
   it('opens application modal when clicking Apply with Resume, fills details, and submits', async () => {
+    localStorage.setItem('campus_ai_jobs', JSON.stringify([
+      {
+        id: 'job_1',
+        company: 'Google DeepMind Technologies',
+        role: 'Associate Software Engineer',
+        package: '$145,000',
+        location: 'Bengaluru',
+        deadline: 'Sep 15, 2026',
+        minCgpa: 7.0,
+        eligibleBranches: ['All'],
+        type: 'Full-Time',
+        description: 'AI engineering role.',
+        status: 'Open'
+      }
+    ]));
     const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<Placements />);
 
@@ -126,26 +188,65 @@ describe('Quizzes Component', () => {
   });
 
   it('filters quizzes to only show the student\'s respective year and semester', () => {
+    localStorage.setItem('campus_ai_quizzes', JSON.stringify([
+      {
+        id: 'q1',
+        subject: 'Computer Networks',
+        title: 'TCP/IP Model & Routing Protocols',
+        duration: '5 Minutes',
+        year: '3rd Year',
+        semester: '3-1',
+        department: 'Computer Science and Engineering (CSE)',
+        questions: [{ id: 1, text: 'Q1', options: ['A', 'B'], correctIdx: 0 }]
+      },
+      {
+        id: 'q2',
+        subject: 'DBMS',
+        title: 'SQL, Normalization & ACID Transactions',
+        duration: '5 Minutes',
+        year: '2nd Year',
+        semester: '2-1',
+        department: 'Computer Science and Engineering (CSE)',
+        questions: [{ id: 1, text: 'Q1', options: ['A', 'B'], correctIdx: 0 }]
+      }
+    ]));
     render(<Quizzes />);
     
     // Default student (Alex) is 3rd Year, 3-1.
-    // They should see "TCP/IP Model & Routing Protocols" (3rd Year, 3-1)
     expect(screen.getByText('TCP/IP Model & Routing Protocols')).toBeDefined();
-    
-    // They should NOT see 2nd Year or 1st Year quizzes
     expect(screen.queryByText('SQL, Normalization & ACID Transactions')).toBeNull();
-    expect(screen.queryByText('Pointers, Memory Allocation & Structures')).toBeNull();
   });
 
   it('shows all quizzes for faculty, allows uploading a quiz, and reflects for the student', async () => {
+    localStorage.setItem('campus_ai_quizzes', JSON.stringify([
+      {
+        id: 'q1',
+        subject: 'Computer Networks',
+        title: 'TCP/IP Model & Routing Protocols',
+        duration: '5 Minutes',
+        year: '3rd Year',
+        semester: '3-1',
+        department: 'Computer Science and Engineering (CSE)',
+        questions: [{ id: 1, text: 'Q1', options: ['A', 'B'], correctIdx: 0 }]
+      },
+      {
+        id: 'q2',
+        subject: 'DBMS',
+        title: 'SQL, Normalization & ACID Transactions',
+        duration: '5 Minutes',
+        year: '2nd Year',
+        semester: '2-1',
+        department: 'Computer Science and Engineering (CSE)',
+        questions: [{ id: 1, text: 'Q1', options: ['A', 'B'], correctIdx: 0 }]
+      }
+    ]));
     // 1. Render as faculty to upload the quiz
     mockViewMode = 'faculty';
     render(<Quizzes />);
 
-    // Faculty should see all quizzes
+    // Faculty should see all posted quizzes
     expect(screen.getByText('TCP/IP Model & Routing Protocols')).toBeDefined();
     expect(screen.getByText('SQL, Normalization & ACID Transactions')).toBeDefined();
-    expect(screen.getByText('Pointers, Memory Allocation & Structures')).toBeDefined();
 
     // Click "Create New Quiz" button
     const createButton = screen.getByRole('button', { name: /Create New Quiz/ });

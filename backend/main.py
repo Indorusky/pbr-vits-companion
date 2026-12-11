@@ -2279,10 +2279,10 @@ def register_face(req: FaceRegisterRequest, db: Session = Depends(get_db)):
     
     if enrollment:
         current_count = enrollment.enrollment_count or 1
-        if current_count >= 3:
+        if current_count >= 4:
             raise HTTPException(
                 status_code=403,
-                detail="Biometric re-enrollment limit reached (3/3 attempts used). Please contact Administrator to reset your limit."
+                detail="Biometric re-enrollment limit reached (4/4 attempts used). Please contact Administrator to reset your limit."
             )
         enrollment.enrollment_count = current_count + 1
     else:
@@ -2314,7 +2314,7 @@ def register_face(req: FaceRegisterRequest, db: Session = Depends(get_db)):
         "message": "Multi-variant face registered successfully",
         "action": action,
         "enrollment_count": enrollment.enrollment_count,
-        "max_limit": 3
+        "max_limit": 4
     }
 
 class BiometricResetRequest(BaseModel):
@@ -2324,7 +2324,7 @@ class BiometricResetRequest(BaseModel):
 def request_biometric_reset(req: BiometricResetRequest, db: Session = Depends(get_db)):
     enrollment = db.query(models.FaceEnrollment).filter(models.FaceEnrollment.student_id == req.student_id).first()
     if not enrollment:
-        enrollment = models.FaceEnrollment(student_id=req.student_id, enrollment_count=3, reset_request_status="Pending")
+        enrollment = models.FaceEnrollment(student_id=req.student_id, enrollment_count=4, reset_request_status="Pending")
         db.add(enrollment)
     else:
         enrollment.reset_request_status = "Pending"
@@ -2366,7 +2366,7 @@ def reset_face_limit(
         enrollment.reset_request_status = "Approved"
         enrollment.is_active = 1
         db.commit()
-        return {"message": "Face re-enrollment limit reset successfully to 0/3"}
+        return {"message": "Face re-enrollment limit reset successfully to 0/4"}
     return {"message": "No face enrollment record found to reset"}
 
 @app.post("/admin/reject-face-limit/{student_id}")

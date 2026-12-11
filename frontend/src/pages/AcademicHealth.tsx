@@ -408,6 +408,11 @@ const AcademicHealth = () => {
           Why do I have {compositeHealthScore}/100? (Detailed Reasons)
         </h3>
 
+        {!isDemo && avgMarks === 0 && actualAttendance === 0 && assignmentCompletion === 0 && quizScore === 0 ? (
+          <div className="p-5 bg-slate-50 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-600 font-medium">
+            No academic activity has been recorded yet. Attend your classes, submit assignments, and complete quizzes to see positive score boosters and improvement areas here.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
           {/* Positive Factors */}
           <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-100 space-y-3">
@@ -456,6 +461,7 @@ const AcademicHealth = () => {
             </ul>
           </div>
         </div>
+        )}
       </div>
 
       {/* Subject-Wise Health Contribution Table */}

@@ -1037,23 +1037,97 @@ const StudyMaterials = () => {
 
           {/* Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {OFFICIAL_CSE_PDF_NOTES
-              .filter(item => {
-                const matchesSearch = item.title.toLowerCase().includes(pdfSearch.toLowerCase()) || item.code.toLowerCase().includes(pdfSearch.toLowerCase());
-                const matchesSem = isStudent
-                  ? (item.semester === studentSem)
-                  : (pdfSemFilter === 'ALL' || item.semester === pdfSemFilter);
-                return matchesSearch && matchesSem;
-              })
-              .map((item) => (
-                <div key={item.code} className="bg-white rounded-2xl border border-slate-150 p-6 shadow-sm flex flex-col justify-between hover:shadow-md hover:border-blue-200 transition-all group">
+            {(() => {
+              const targetDept = isStudent ? studentDept : selectedDept;
+              const semsToShow = isStudent
+                ? [studentSem]
+                : (pdfSemFilter === 'ALL' ? Object.keys(SUBJECTS_DATABASE[targetDept] || {}) : [pdfSemFilter]);
+
+              const dynamicItems: {
+                title: string;
+                code: string;
+                semester: string;
+                department: string;
+                pdfUrl?: string;
+                units: string[];
+                size: string;
+              }[] = [];
+
+              semsToShow.forEach((sem) => {
+                const subjs = SUBJECTS_DATABASE[targetDept]?.[sem] || [];
+                subjs.forEach((subjName, idx) => {
+                  const matchedPdf = OFFICIAL_CSE_PDF_NOTES.find(
+                    p => p.semester === sem && (
+                      p.title.toLowerCase().includes(subjName.toLowerCase().split('(')[0].trim()) ||
+                      subjName.toLowerCase().includes(p.title.toLowerCase().split(' ')[0].toLowerCase())
+                    )
+                  );
+                  const deptPrefix = targetDept.replace(/[^A-Z]/g, '').slice(0, 3) || 'SUB';
+                  dynamicItems.push({
+                    title: subjName,
+                    code: matchedPdf?.code || `23${deptPrefix}${sem.replace('-', '')}0${idx + 1}`,
+                    semester: sem,
+                    department: targetDept,
+                    pdfUrl: matchedPdf?.pdfUrl,
+                    units: matchedPdf?.units || getSuggestedModules(subjName),
+                    size: matchedPdf?.size || '5 Units'
+                  });
+                });
+              });
+
+              const triggerUnitDownload = (subjectTitle: string, code: string, unitNumber: number, unitTopic: string, sem: string) => {
+                const content = [
+                  `PBR VITS Student Companion - Unit-Wise Study Notes`,
+                  `Department: ${targetDept}`,
+                  `Semester: ${sem}`,
+                  `Course: ${subjectTitle} (${code})`,
+                  `Unit ${unitNumber}: ${unitTopic}`,
+                  `============================================================`,
+                  ``,
+                  `1. Overview & Learning Objectives`,
+                  `This unit covers the core theory, definitions, and applications of "${unitTopic}" under ${subjectTitle}.`,
+                  ``,
+                  `2. Key Concepts to Master`,
+                  `- Fundamental principles and mathematical/architectural models in ${unitTopic}`,
+                  `- Practical problem-solving patterns and real-world engineering use cases`,
+                  `- Important university exam derivations and short-answer checkpoints`,
+                  ``,
+                  `3. Recommended Practice`,
+                  `Review lecture slides, solve 5 previous-year question bank problems on ${unitTopic}, and test yourself in Interactive Quizzes.`
+                ].join('\n');
+                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${code}_Unit_${unitNumber}_${unitTopic.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 30)}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              };
+
+              const filtered = dynamicItems.filter(item =>
+                item.title.toLowerCase().includes(pdfSearch.toLowerCase()) ||
+                item.code.toLowerCase().includes(pdfSearch.toLowerCase())
+              );
+
+              if (filtered.length === 0) {
+                return (
+                  <div className="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm font-semibold">
+                    No subjects matched your search for {targetDept}.
+                  </div>
+                );
+              }
+
+              return filtered.map((item) => (
+                <div key={`${item.semester}-${item.code}-${item.title}`} className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-blue-200 transition-all group">
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <span className="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-[10px] font-black uppercase tracking-wider">
                         {item.code} • Sem {item.semester}
                       </span>
                       <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-bold">
-                        5 Units Complete
+                        5 Units Ready
                       </span>
                     </div>
 
@@ -1061,45 +1135,50 @@ const StudyMaterials = () => {
                       {item.title}
                     </h3>
 
-                    {/* Unit list preview */}
-                    <div className="space-y-1.5 pt-2">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unit Breakdown:</p>
-                      <ul className="space-y-1 text-xs text-slate-600">
-                        {item.units.map((u, uIdx) => (
-                          <li key={uIdx} className="flex items-center gap-1.5 truncate">
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
-                            <span className="truncate font-medium">Unit {uIdx + 1}: {u}</span>
+                    {/* Unit-wise list with direct download buttons */}
+                    <div className="space-y-2 pt-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unit-Wise Notes Download:</p>
+                      <ul className="space-y-1.5 text-xs text-slate-700">
+                        {item.units.slice(0, 5).map((u, uIdx) => (
+                          <li key={uIdx} className="flex items-center justify-between gap-2 bg-slate-50 hover:bg-blue-50/60 px-2.5 py-1.5 rounded-lg border border-slate-100">
+                            <span className="truncate font-medium">
+                              <strong className="text-blue-700">U{uIdx + 1}:</strong> {u}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => triggerUnitDownload(item.title, item.code, uIdx + 1, u, item.semester)}
+                              className="px-2 py-1 bg-white hover:bg-blue-600 hover:text-white text-blue-600 border border-blue-200 rounded-md text-[10px] font-bold shrink-0 transition-colors flex items-center gap-1"
+                              title={`Download Unit ${uIdx + 1} notes`}
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>U{uIdx + 1}</span>
+                            </button>
                           </li>
                         ))}
                       </ul>
                     </div>
                   </div>
 
-                  <div className="pt-5 border-t border-slate-100 flex items-center justify-between gap-2 mt-4">
+                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2 mt-4">
                     <span className="text-[11px] font-bold text-slate-400">
-                      Size: {item.size}
+                      {item.size}
                     </span>
                     <div className="flex items-center gap-2">
-                      <a
-                        href={item.pdfUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
-                      >
-                        View
-                      </a>
-                      <a
-                        href={item.pdfUrl}
-                        download
-                        className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition-all hover:scale-105"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Download PDF
-                      </a>
+                      {item.pdfUrl && (
+                        <a
+                          href={item.pdfUrl}
+                          download
+                          className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition-all"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          Full PDF
+                        </a>
+                      )}
                     </div>
                   </div>
                 </div>
-              ))}
+              ));
+            })()}
           </div>
         </section>
       )}

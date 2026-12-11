@@ -9,34 +9,10 @@ interface Notice {
   date: string;
   important: boolean;
   postedBy: string;
+  postedRole?: string;
 }
 
-const DEFAULT_NOTICES: Notice[] = [
-  {
-    id: '1',
-    title: 'Midterm Schedules & Admit Cards Out',
-    content: 'All students are requested to download their admit cards for the midterm examination commencing from Oct 15, 2026. Make sure your dues are cleared in the admin block.',
-    date: 'Yesterday',
-    important: true,
-    postedBy: 'Dean Academics'
-  },
-  {
-    id: '2',
-    title: 'Extended Library Timing for Midterms',
-    content: 'The campus library will remain open until 12:00 AM midnight starting next week to assist students with their self-study preparation. Security passes are mandatory post 9 PM.',
-    date: '2 days ago',
-    important: false,
-    postedBy: 'Chief Librarian'
-  },
-  {
-    id: '3',
-    title: 'National AI Hackathon - Registration Deadline Extension',
-    content: 'The registration deadline for the CodeRed AI hackathon is extended by 3 days. Students can apply via the portal until Sep 08, 2026.',
-    date: '3 days ago',
-    important: true,
-    postedBy: 'CS HOD'
-  }
-];
+const DEFAULT_NOTICES: Notice[] = [];
 
 import { API_BASE_URL, getAuthHeaders } from '../config';
 
@@ -72,7 +48,8 @@ const Announcements = () => {
             content: d.content,
             date: d.created_at ? new Date(d.created_at).toLocaleDateString() : 'Recent',
             important: Boolean(d.important),
-            postedBy: d.posted_by
+            postedBy: d.posted_by || 'Campus Administration',
+            postedRole: d.posted_role || (d.posted_by?.toLowerCase().includes('admin') ? 'Admin' : 'Faculty')
           }));
           setNotices(mapped);
           localStorage.setItem('campus_ai_notices', JSON.stringify(mapped));
@@ -101,7 +78,8 @@ const Announcements = () => {
       content: newContent.trim(),
       date: 'Just now',
       important: newImportant,
-      postedBy: user?.name || 'Faculty Member'
+      postedBy: user?.name || user?.username || (viewMode === 'admin' ? 'Administrator' : 'Faculty Member'),
+      postedRole: viewMode === 'admin' ? 'Admin' : 'Faculty'
     };
 
     try {
@@ -181,7 +159,9 @@ const Announcements = () => {
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-50 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-400">By: {notice.postedBy}</span>
+                  <span className="text-xs font-bold text-slate-500">
+                    From: <strong className="text-slate-800">{notice.postedBy}</strong> ({notice.postedRole || (notice.postedBy?.toLowerCase().includes('admin') ? 'Admin' : 'Faculty')})
+                  </span>
                   {notice.important && (
                     <span className="bg-red-50 text-red-700 text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
                       <BellRing className="w-3 h-3" /> Urgent

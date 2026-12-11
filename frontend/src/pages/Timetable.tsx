@@ -423,23 +423,29 @@ const Timetable = () => {
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Semester / Year
               </label>
-              <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto scrollbar-none gap-1">
-                {ALL_SEMESTERS.map((sem) => (
-                  <button
-                    key={sem}
-                    onClick={() => {
-                      setSelectedSem(sem);
-                    }}
-                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 ${
-                      selectedSem === sem
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                    }`}
-                  >
-                    {sem}
-                  </button>
-                ))}
-              </div>
+              {!canManage && !isFaculty ? (
+                <span className="text-sm font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg inline-block">
+                  Sem {selectedSem} (Enrolled)
+                </span>
+              ) : (
+                <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto scrollbar-none gap-1">
+                  {ALL_SEMESTERS.map((sem) => (
+                    <button
+                      key={sem}
+                      onClick={() => {
+                        setSelectedSem(sem);
+                      }}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 ${
+                        selectedSem === sem
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                      }`}
+                    >
+                      {sem}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Section Tabs */}

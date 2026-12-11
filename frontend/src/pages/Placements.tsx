@@ -203,10 +203,7 @@ const Placements = () => {
         return JSON.parse(saved);
       }
     } catch {}
-    try {
-      localStorage.setItem('campus_ai_jobs', JSON.stringify(DEFAULT_JOBS));
-    } catch {}
-    return DEFAULT_JOBS;
+    return [];
   });
 
   const [applications, setApplications] = useState<JobApplication[]>(() => {
@@ -216,10 +213,7 @@ const Placements = () => {
         return JSON.parse(saved);
       }
     } catch {}
-    try {
-      localStorage.setItem('campus_ai_job_applications', JSON.stringify(DEFAULT_APPLICATIONS));
-    } catch {}
-    return DEFAULT_APPLICATIONS;
+    return [];
   });
 
   // Filters & Search

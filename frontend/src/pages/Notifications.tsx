@@ -19,49 +19,9 @@ interface EmailLog {
   body: string;
 }
 
-const INITIAL_NOTIFS: LiveNotification[] = [
-  {
-    id: 'n1',
-    title: 'Math Midterm Schedule Posted',
-    category: 'Exam Alert',
-    time: '2 hours ago',
-    read: false,
-    content: 'The Mathematics III midterm is scheduled for Oct 15, 2026, at 09:00 AM in LH-101. Bring calculators.'
-  },
-  {
-    id: 'n2',
-    title: 'New Google ASDE Job Listing',
-    category: 'Placement',
-    time: '5 hours ago',
-    read: false,
-    content: 'Google DeepMind ASDE full-time role registration deadline is Sep 15, 2026. Apply directly from the Placements portal.'
-  },
-  {
-    id: 'n3',
-    title: 'CodeRed Hackathon Registration Open',
-    category: 'Hackathon',
-    time: '1 day ago',
-    read: true,
-    content: 'Register for the CodeRed AI hackathon from the Events page. Tickets are free but seating is limited.'
-  }
-];
+const INITIAL_NOTIFS: LiveNotification[] = [];
 
-const INITIAL_EMAILS: EmailLog[] = [
-  {
-    id: 'e1',
-    to: 'alex.j@campus.edu',
-    subject: '[Exam Alert] Math Midterm Schedule Released',
-    sentTime: '2 hours ago',
-    body: 'Dear Student, The Mathematics III midterm schedule is out. Exam Date: Oct 15, 2026. Time: 09:00 AM. Venue: LH-101. Please be on time.'
-  },
-  {
-    id: 'e2',
-    to: 'alex.j@campus.edu',
-    subject: '[Placement Alert] Google DeepMind Recruiting ASDE',
-    sentTime: '5 hours ago',
-    body: 'Dear Candidate, Google DeepMind Technologies is recruiting ASDE roles. Eligibility: CGPA >= 8.5. Compensation: $145,000. Apply via PBR VITS Student Companion before Sep 15.'
-  }
-];
+const INITIAL_EMAILS: EmailLog[] = [];
 
 const Notifications = () => {
   const { user } = useAuth();
