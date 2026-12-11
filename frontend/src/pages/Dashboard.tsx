@@ -360,22 +360,27 @@ const Dashboard = () => {
 
       {/* First Class Onboarding Banner (when no attendance has been recorded yet) */}
       {!hasRecordedAttendance && nextClass && (
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-600 p-4 sm:p-5 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <Calendar className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h4 className="font-bold text-slate-900 text-sm">Start Your First Class</h4>
-              <p className="text-xs text-slate-700 font-medium">
-                No classes have been recorded yet. Your next scheduled class is{' '}
-                <span className="font-bold text-blue-700">{nextClass.subject}</span> on{' '}
-                <span className="font-bold">{nextClass.dayName}, {nextClass.dateLabel}</span> at{' '}
-                <span className="font-bold">{nextClass.startTime} – {nextClass.endTime}</span> ({nextClass.room}).
+        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-5 sm:p-6 rounded-2xl shadow-md shadow-blue-600/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="p-2.5 bg-white/15 rounded-xl shrink-0 mt-0.5 backdrop-blur-xs">
+              <Calendar className="w-5 h-5 text-white" />
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h4 className="font-bold text-white text-sm sm:text-base">Start Your First Class</h4>
+                <span className="text-[11px] font-semibold bg-white/20 px-2.5 py-0.5 rounded-full">
+                  {nextClass.dayName}, {nextClass.dateLabel}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-blue-50 font-medium leading-relaxed">
+                Next up: <span className="font-bold text-white">{nextClass.subject}</span> •{' '}
+                <span className="font-semibold text-white">{nextClass.startTime} – {nextClass.endTime}</span> ({nextClass.room})
               </p>
             </div>
           </div>
           <button
             onClick={() => navigate('/attendance')}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all shrink-0 cursor-pointer"
+            className="px-4 py-2.5 bg-white hover:bg-blue-50 text-blue-700 text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all shrink-0 cursor-pointer"
           >
             Go to Attendance
           </button>
@@ -414,7 +419,7 @@ const Dashboard = () => {
         {/* Attendance Card */}
         <div 
           onClick={() => navigate('/attendance')}
-          className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 hover:shadow-md transition-all cursor-pointer group"
+          className="bg-white rounded-2xl p-4 sm:p-6 shadow-xs border border-slate-200/70 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group"
           title="Click to view full actual attendance records"
         >
           <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-4">
@@ -435,7 +440,7 @@ const Dashboard = () => {
         {/* Health Score Card */}
         <div
           onClick={() => navigate('/academic-health')}
-          className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 hover:shadow-md transition-all cursor-pointer group"
+          className="bg-white rounded-2xl p-4 sm:p-6 shadow-xs border border-slate-200/70 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group"
           title="Click to view full health score factor analysis"
         >
           <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-4">

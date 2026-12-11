@@ -75,19 +75,19 @@ function AppRoutes() {
                 <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-slate-50 relative pb-6 md:pb-8">
                   <AttendanceNotificationBanner />
                   {isAuthenticated && user && user.role === 'student' && (
-                    <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-2.5 md:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs shrink-0 select-none">
+                    <div className="bg-white/85 backdrop-blur-sm border-b border-slate-200/80 px-4 md:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 select-none">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Student Console</span>
+                        <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">Student Console</span>
                       </div>
-                      <div className="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-150 px-3 py-1 rounded-xl flex items-center justify-between sm:justify-start gap-2 sm:gap-4 flex-wrap">
-                        <div>
-                          Name: <span className="text-slate-900 font-extrabold">{user.name || user.username}</span>
-                        </div>
-                        <div className="hidden sm:block w-px h-3 bg-slate-350"></div>
-                        <div>
-                          Roll: <span className="text-slate-900 font-extrabold">{user.roll_number || '2373A01001'}</span>
-                        </div>
+                      <div className="text-xs font-semibold text-slate-700 bg-slate-100/80 border border-slate-200/80 px-3 py-1 rounded-full flex items-center gap-3 flex-wrap">
+                        <span>
+                          <span className="text-slate-500">Name:</span> <span className="text-slate-900 font-bold">{user.name || user.username}</span>
+                        </span>
+                        <span className="hidden sm:inline text-slate-300">•</span>
+                        <span>
+                          <span className="text-slate-500">Roll:</span> <span className="text-slate-900 font-bold">{user.roll_number || '2373A01001'}</span>
+                        </span>
                       </div>
                     </div>
                   )}
