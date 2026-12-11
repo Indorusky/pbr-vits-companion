@@ -17,10 +17,11 @@ import {
   RefreshCw,
   Bell,
   AlertTriangle,
-  HelpCircle
+  HelpCircle,
+  Calendar
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { SUBJECTS_DATABASE, getNormalizedDepartment } from '../utils/subjectsData';
+import { SUBJECTS_DATABASE, getNormalizedDepartment, getNextUpcomingClass } from '../utils/subjectsData';
 import { isDemoStudentAccount } from '../utils/academicData';
 
 interface SubjectInfo {
@@ -329,10 +330,15 @@ const Dashboard = () => {
     navigate('/chat', { state: { initialPrompt: `Can you help me prepare for my ${subjectName} exam and improve my performance?` } });
   };
 
+  const hasRecordedAttendance = isDemoStudentAccount(user) || attendance > 0 || subjects.some(s => s.attendance > 0);
+  const nextClass = !hasRecordedAttendance
+    ? getNextUpcomingClass(studentSem, studentDept, user?.section || 'Section A')
+    : null;
+
   return (
     <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-6 sm:space-y-8 min-h-screen pb-32 sm:pb-12">
-      {/* Attendance Warning Alert Banner */}
-      {subjects.some(s => s.attendance < 75) && (
+      {/* Attendance Warning Alert Banner (only when attendance is actually recorded) */}
+      {hasRecordedAttendance && subjects.some(s => s.attendance < 75) && (
         <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl shadow-sm flex items-start gap-3 animate-bounce-subtle">
           <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
@@ -348,6 +354,30 @@ const Dashboard = () => {
               ))}
             </ul>
           </div>
+        </div>
+      )}
+
+      {/* First Class Onboarding Banner (when no attendance has been recorded yet) */}
+      {!hasRecordedAttendance && nextClass && (
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-600 p-4 sm:p-5 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Calendar className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h4 className="font-bold text-slate-900 text-sm">Start Your First Class</h4>
+              <p className="text-xs text-slate-700 font-medium">
+                No classes have been recorded yet. Your next scheduled class is{' '}
+                <span className="font-bold text-blue-700">{nextClass.subject}</span> on{' '}
+                <span className="font-bold">{nextClass.dayName}, {nextClass.dateLabel}</span> at{' '}
+                <span className="font-bold">{nextClass.startTime} – {nextClass.endTime}</span> ({nextClass.room}).
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => navigate('/attendance')}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all shrink-0 cursor-pointer"
+          >
+            Go to Attendance
+          </button>
         </div>
       )}
 
@@ -394,7 +424,9 @@ const Dashboard = () => {
               <p className="text-xs sm:text-sm text-slate-500 font-medium flex items-center gap-1 truncate">
                 Attendance <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-transform" />
               </p>
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">{attendance}%</h3>
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+                {hasRecordedAttendance ? `${attendance}%` : 'Not Started'}
+              </h3>
             </div>
           </div>
         </div>
@@ -413,7 +445,9 @@ const Dashboard = () => {
               <p className="text-xs sm:text-sm text-slate-500 font-medium flex items-center gap-1 truncate">
                 Health Score <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-transform" />
               </p>
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">{healthScore}/100</h3>
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+                {hasRecordedAttendance || healthScore > 0 ? `${healthScore}/100` : 'Not Started'}
+              </h3>
             </div>
           </div>
         </div>
@@ -473,19 +507,19 @@ const Dashboard = () => {
                         key={subj.name}
                         onClick={() => setSelectedSubject(subj)}
                         className={`flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 bg-slate-50 hover:bg-blue-50/50 rounded-xl border transition-all cursor-pointer group gap-3 ${
-                          subj.attendance < 75 ? 'border-red-100 bg-red-50/10 hover:bg-red-50/20' : 'border-transparent hover:border-blue-100'
+                          hasRecordedAttendance && subj.attendance < 75 ? 'border-red-100 bg-red-50/10 hover:bg-red-50/20' : 'border-transparent hover:border-blue-100'
                         }`}
                       >
                         <div className="flex items-start sm:items-center space-x-3 sm:space-x-4 min-w-0 flex-1">
                           <div className={`p-2.5 rounded-xl shadow-sm group-hover:shadow shrink-0 mt-0.5 sm:mt-0 ${
-                            subj.attendance < 75 ? 'bg-red-100 text-red-600' : 'bg-white text-indigo-500'
+                            hasRecordedAttendance && subj.attendance < 75 ? 'bg-red-100 text-red-600' : 'bg-white text-indigo-500'
                           }`}>
                             <Book className="w-5 h-5" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <h4 className="font-bold text-slate-900 text-sm sm:text-base leading-snug break-words">{subj.name}</h4>
-                              {subj.attendance < 75 && (
+                              {hasRecordedAttendance && subj.attendance < 75 && (
                                 <span className="bg-red-100 text-red-800 text-[10px] px-2 py-0.5 rounded-full font-extrabold flex items-center gap-0.5 shrink-0">
                                   <AlertTriangle className="w-3 h-3" /> Warning
                                 </span>
@@ -493,8 +527,8 @@ const Dashboard = () => {
                             </div>
                             <p className="text-xs text-slate-500 mt-0.5">
                               {subj.code} • Attendance:{' '}
-                              <span className={subj.attendance < 75 ? 'text-red-600 font-bold' : ''}>
-                                {subj.attendance}%
+                              <span className={hasRecordedAttendance && subj.attendance < 75 ? 'text-red-600 font-bold' : ''}>
+                                {hasRecordedAttendance ? `${subj.attendance}%` : 'Not started'}
                               </span>
                             </p>
                           </div>
@@ -503,7 +537,9 @@ const Dashboard = () => {
                         <div className="flex items-center justify-between sm:justify-end space-x-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60">
                           <div className="text-left sm:text-right">
                             <p className="text-[11px] sm:text-xs text-slate-500 font-medium">Internal Marks</p>
-                            <p className="font-extrabold text-slate-900 text-base sm:text-lg">{subj.marks}%</p>
+                            <p className="font-extrabold text-slate-900 text-base sm:text-lg">
+                              {subj.marks > 0 || isDemoStudentAccount(user) ? `${subj.marks}%` : 'Pending'}
+                            </p>
                           </div>
                           <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all shrink-0" />
                         </div>

@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { isDemoStudentAccount } from '../utils/academicData';
 import { loadFaceApiModels, getFaceEmbedding } from '../utils/faceRecognition';
 import { API_BASE_URL } from '../config';
-import { getNormalizedDepartment, getTimetableScheduleForDay, parseTimeToMinutes, formatMinutesToHHMM, type UnifiedPeriodSchedule } from '../utils/subjectsData';
+import { getNormalizedDepartment, getTimetableScheduleForDay, getNextUpcomingClass, parseTimeToMinutes, formatMinutesToHHMM, type UnifiedPeriodSchedule } from '../utils/subjectsData';
 
 interface SubjectAttendance {
   subject: string;
@@ -713,11 +713,19 @@ const Attendance = () => {
     return Math.ceil((ratio * predTotal - predAttended) / (1 - ratio));
   };
 
+  const nextClass = stats && stats.total_classes === 0
+    ? getNextUpcomingClass(
+        user?.semester || '1-1',
+        getNormalizedDepartment(user?.department || 'Computer Science and Engineering (CSE)'),
+        user?.section || 'Section A'
+      )
+    : null;
+
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto space-y-8 min-h-screen pb-32 sm:pb-12">
       
-      {/* Shortage Alerts */}
-      {stats && stats.subjects.some(s => s.percentage < 75) && (
+      {/* Shortage Alerts (only when classes have actually been recorded) */}
+      {stats && stats.subjects.some(s => s.total > 0 && s.percentage < 75) && (
         <div className="bg-rose-50 border-l-4 border-rose-500 p-4 rounded-xl flex items-start gap-3 shadow-sm">
           <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <div>
@@ -732,6 +740,22 @@ const Attendance = () => {
                 </li>
               ))}
             </ul>
+          </div>
+        </div>
+      )}
+
+      {/* First Class Onboarding Banner */}
+      {stats && stats.total_classes === 0 && nextClass && (
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-600 p-4 rounded-xl flex items-start gap-3 shadow-sm">
+          <Calendar className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+          <div>
+            <h4 className="font-bold text-slate-900 text-sm">Start Your First Class</h4>
+            <p className="text-xs text-slate-700 font-medium mt-0.5">
+              No attendance records yet. Your first upcoming class is{' '}
+              <span className="font-bold text-blue-700">{nextClass.subject}</span> on{' '}
+              <span className="font-bold">{nextClass.dayName}, {nextClass.dateLabel}</span> at{' '}
+              <span className="font-bold">{nextClass.startTime} – {nextClass.endTime}</span> ({nextClass.room}).
+            </p>
           </div>
         </div>
       )}
@@ -847,7 +871,9 @@ const Attendance = () => {
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-500">Overall Attendance</p>
-                <h3 className="text-2xl font-bold text-slate-900 mt-0.5">{stats.overall_percentage}%</h3>
+                <h3 className="text-2xl font-bold text-slate-900 mt-0.5">
+                  {stats.total_classes > 0 ? `${stats.overall_percentage}%` : 'Not Started'}
+                </h3>
               </div>
             </div>
 

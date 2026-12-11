@@ -348,3 +348,50 @@ export const getTimetableScheduleForDay = (
     };
   });
 };
+
+export interface UpcomingClassInfo {
+  subject: string;
+  dayName: string;
+  dateLabel: string;
+  startTime: string;
+  endTime: string;
+  room: string;
+  period: number;
+}
+
+export const getNextUpcomingClass = (
+  sem: string = '1-1',
+  dept: string = 'Computer Science and Engineering (CSE)',
+  section: string = 'Section A',
+  now: Date = new Date()
+): UpcomingClassInfo | null => {
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  for (let offset = 0; offset < 7; offset++) {
+    const candidate = new Date(now);
+    candidate.setDate(now.getDate() + offset);
+    const dayName = dayNames[candidate.getDay()];
+    if (dayName === 'Sunday') continue;
+
+    const schedule = getTimetableScheduleForDay(sem, dayName, dept, section);
+    const nextPeriod = schedule.find(p => offset > 0 || parseTimeToMinutes(p.endTime) > nowMinutes);
+    if (nextPeriod) {
+      const dateLabel = candidate.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      return {
+        subject: nextPeriod.subject,
+        dayName,
+        dateLabel,
+        startTime: nextPeriod.startTime,
+        endTime: nextPeriod.endTime,
+        room: nextPeriod.room,
+        period: nextPeriod.period
+      };
+    }
+  }
+  return null;
+};

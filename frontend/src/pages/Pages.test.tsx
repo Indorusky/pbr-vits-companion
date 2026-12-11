@@ -137,7 +137,7 @@ describe('Quizzes Component', () => {
     expect(screen.queryByText('Pointers, Memory Allocation & Structures')).toBeNull();
   });
 
-  it('shows all quizzes for faculty, allows uploading a quiz, and reflects for the student', () => {
+  it('shows all quizzes for faculty, allows uploading a quiz, and reflects for the student', async () => {
     // 1. Render as faculty to upload the quiz
     mockViewMode = 'faculty';
     render(<Quizzes />);
@@ -183,7 +183,9 @@ describe('Quizzes Component', () => {
     fireEvent.submit(submitBtn.closest('form')!);
 
     // Modal should close
-    expect(screen.queryByRole('button', { name: 'Publish Quiz' })).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Publish Quiz' })).toBeNull();
+    });
 
     // Faculty should now see the new quiz in the list
     expect(screen.getByText('Database Management Basics')).toBeDefined();
