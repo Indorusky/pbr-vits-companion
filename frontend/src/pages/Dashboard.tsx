@@ -410,7 +410,7 @@ const Dashboard = () => {
       </header>
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
         {/* Attendance Card */}
         <div 
           onClick={() => navigate('/attendance')}
@@ -454,7 +454,7 @@ const Dashboard = () => {
         </div>
 
         {/* AI Insight Card */}
-        <div className="col-span-2 bg-gradient-to-r from-purple-50 to-indigo-50/50 rounded-2xl p-4 sm:p-6 shadow-sm border border-purple-100 flex items-start space-x-3 sm:space-x-4">
+        <div className="sm:col-span-2 bg-gradient-to-r from-purple-50 to-indigo-50/50 rounded-2xl p-4 sm:p-6 shadow-sm border border-purple-100 flex items-start space-x-3 sm:space-x-4">
           <div className="p-2.5 sm:p-3 bg-purple-100 text-purple-600 rounded-xl shrink-0 mt-0.5">
             <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>

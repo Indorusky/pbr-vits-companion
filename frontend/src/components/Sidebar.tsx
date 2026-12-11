@@ -132,15 +132,23 @@ const Sidebar = () => {
 
   const renderNavContent = () => (
     <>
-      <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50">
+      <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
         <div className="flex items-center gap-2.5 min-w-0">
           <img src="/pbr_vits_logo.png" alt="PBR VITS Logo" className="w-9 h-9 object-contain shrink-0" />
           <div className="min-w-0">
             <h1 className="text-sm font-extrabold text-slate-800 leading-tight truncate">PBR VITS</h1>
-            <p className="text-[10px] font-bold text-blue-600 leading-none truncate">Student Companion</p>
+            <p className="text-[11px] font-bold text-blue-600 leading-none truncate">Student Companion</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="md:hidden p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-lg transition-colors shrink-0"
+            aria-label="Close Navigation Menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
           {user?.role === 'admin' && (
             <span className="bg-purple-100 text-purple-700 text-[9px] px-1.5 py-0.5 rounded-md font-bold uppercase shrink-0">Admin</span>
           )}
@@ -316,18 +324,34 @@ const Sidebar = () => {
 export const MobileBottomNav = () => {
   const { viewMode } = useAuth();
 
-  const bottomNavItems = [
-    { name: 'Home', path: viewMode === 'faculty' || viewMode === 'admin' ? '/faculty-dashboard' : '/dashboard', icon: Home },
-    { name: 'Timetable', path: '/timetable', icon: Calendar },
-    { name: 'Attendance', path: '/attendance', icon: Percent },
-    { name: 'AI Chat', path: '/chat', icon: MessageSquare },
-    { name: 'Profile', path: '/profile', icon: User },
-  ];
+  const bottomNavItems = viewMode === 'faculty'
+    ? [
+        { name: 'Home', path: '/faculty-dashboard', icon: Home },
+        { name: 'Timetable', path: '/timetable', icon: Calendar },
+        { name: 'Students', path: '/manage-students', icon: Users },
+        { name: 'Placements', path: '/placements', icon: FileText },
+        { name: 'Profile', path: '/profile', icon: User },
+      ]
+    : viewMode === 'admin'
+      ? [
+          { name: 'Home', path: '/admin-dashboard', icon: Home },
+          { name: 'Timetable', path: '/timetable', icon: Calendar },
+          { name: 'Users', path: '/manage-users', icon: Users },
+          { name: 'Depts', path: '/manage-departments', icon: Building },
+          { name: 'Settings', path: '/settings', icon: Settings },
+        ]
+      : [
+          { name: 'Home', path: '/dashboard', icon: Home },
+          { name: 'Timetable', path: '/timetable', icon: Calendar },
+          { name: 'Attendance', path: '/attendance', icon: Percent },
+          { name: 'AI Chat', path: '/chat', icon: MessageSquare },
+          { name: 'Profile', path: '/profile', icon: User },
+        ];
 
   return (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="md:hidden flex-shrink-0 w-full bg-white border-t border-slate-200/90 flex items-center justify-around py-1.5 px-2 z-30 shadow-[0_-2px_12px_rgba(0,0,0,0.06)] select-none"
+      className="md:hidden flex-shrink-0 w-full bg-white/95 backdrop-blur-sm border-t border-slate-200/90 flex items-center justify-around py-1.5 px-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] z-30 shadow-[0_-2px_12px_rgba(0,0,0,0.06)] select-none"
     >
       {bottomNavItems.map((item) => (
         <NavLink

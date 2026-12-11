@@ -69,10 +69,10 @@ function AppRoutes() {
         path="*"
         element={
           <ProtectedRoute>
-            <div className="flex flex-col md:flex-row h-screen bg-slate-50 text-slate-900 overflow-hidden">
+            <div className="flex flex-col md:flex-row h-[100dvh] bg-slate-50 text-slate-900 overflow-hidden">
               <Sidebar />
               <div className="flex-1 flex flex-col min-h-0 min-w-0 bg-slate-50 overflow-hidden">
-                <main className="flex-1 min-h-0 overflow-y-auto bg-slate-50 relative pb-6 md:pb-8">
+                <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-slate-50 relative pb-6 md:pb-8">
                   <AttendanceNotificationBanner />
                   {isAuthenticated && user && user.role === 'student' && (
                     <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-2.5 md:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs shrink-0 select-none">
