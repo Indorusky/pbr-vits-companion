@@ -36,7 +36,7 @@ describe('Events Component', () => {
     expect(screen.queryByText('CodeRed National AI Hackathon 2026')).toBeNull();
     cleanup();
 
-    localStorage.setItem('campus_ai_events', JSON.stringify([
+    localStorage.setItem('campus_ai_events_v2', JSON.stringify([
       {
         id: 'e1',
         title: 'CodeRed National AI Hackathon 2026',
@@ -56,7 +56,7 @@ describe('Events Component', () => {
   });
 
   it('opens registration modal when clicking Register, fills details, and submits', () => {
-    localStorage.setItem('campus_ai_events', JSON.stringify([
+    localStorage.setItem('campus_ai_events_v2', JSON.stringify([
       {
         id: 'e1',
         title: 'CodeRed National AI Hackathon 2026',

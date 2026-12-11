@@ -453,21 +453,27 @@ const Timetable = () => {
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Section
               </label>
-              <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
-                {['Section A', 'Section B', 'Section C'].map((sec) => (
-                  <button
-                    key={sec}
-                    onClick={() => setSelectedSection(sec)}
-                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 ${
-                      selectedSection === sec
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                    }`}
-                  >
-                    {sec}
-                  </button>
-                ))}
-              </div>
+              {!canManage && !isFaculty ? (
+                <span className="text-sm font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg inline-block">
+                  {selectedSection} (Enrolled)
+                </span>
+              ) : (
+                <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
+                  {['Section A', 'Section B', 'Section C'].map((sec) => (
+                    <button
+                      key={sec}
+                      onClick={() => setSelectedSection(sec)}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 ${
+                        selectedSection === sec
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                      }`}
+                    >
+                      {sec}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -729,34 +735,36 @@ const Timetable = () => {
               </div>
             </div>
 
-            {/* Quick Department Switchers */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
-              <h4 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-blue-600" />
-                Departments Directory
-              </h4>
-              <div className="grid grid-cols-1 gap-1.5 text-xs">
-                {DEPARTMENTS.map((dept) => (
-                  <button
-                    key={dept}
-                    onClick={() => {
-                      setSelectedDept(dept);
-                      setViewMode('department');
-                    }}
-                    className={`text-left px-3 py-2 rounded-xl transition-all font-semibold flex items-center justify-between ${
-                      selectedDept === dept && viewMode === 'department'
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                        : 'text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span className="truncate">{dept}</span>
-                    {selectedDept === dept && viewMode === 'department' && (
-                      <span className="w-2 h-2 rounded-full bg-blue-600" />
-                    )}
-                  </button>
-                ))}
+            {/* Quick Department Switchers (Faculty/Admin only) */}
+            {canManage && (
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
+                <h4 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-blue-600" />
+                  Departments Directory
+                </h4>
+                <div className="grid grid-cols-1 gap-1.5 text-xs">
+                  {DEPARTMENTS.map((dept) => (
+                    <button
+                      key={dept}
+                      onClick={() => {
+                        setSelectedDept(dept);
+                        setViewMode('department');
+                      }}
+                      className={`text-left px-3 py-2 rounded-xl transition-all font-semibold flex items-center justify-between ${
+                        selectedDept === dept && viewMode === 'department'
+                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                          : 'text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="truncate">{dept}</span>
+                      {selectedDept === dept && viewMode === 'department' && (
+                        <span className="w-2 h-2 rounded-full bg-blue-600" />
+                      )}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}

@@ -57,7 +57,7 @@ const Events = () => {
   const { viewMode } = useAuth();
   const [events, setEvents] = useState<EventItem[]>(() => {
     try {
-      const saved = localStorage.getItem('campus_ai_events');
+      const saved = localStorage.getItem('campus_ai_events_v2');
       if (saved) return JSON.parse(saved);
     } catch {
       // ignore
@@ -83,7 +83,7 @@ const Events = () => {
   const [regMobile, setRegMobile] = useState('');
 
   useEffect(() => {
-    localStorage.setItem('campus_ai_events', JSON.stringify(events));
+    localStorage.setItem('campus_ai_events_v2', JSON.stringify(events));
   }, [events]);
 
   const handleRegisterClick = (evt: EventItem) => {

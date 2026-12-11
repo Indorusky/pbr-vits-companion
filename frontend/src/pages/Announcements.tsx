@@ -89,7 +89,8 @@ const Announcements = () => {
         body: JSON.stringify({
           title: notice.title,
           content: notice.content,
-          important: notice.important
+          important: notice.important,
+          posted_by: notice.postedBy
         })
       });
       fetchNotices();
@@ -158,9 +159,9 @@ const Announcements = () => {
               }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-50 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-500">
-                    From: <strong className="text-slate-800">{notice.postedBy}</strong> ({notice.postedRole || (notice.postedBy?.toLowerCase().includes('admin') ? 'Admin' : 'Faculty')})
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold">
+                    Posted by: <strong className="text-slate-900">{notice.postedBy || 'Campus Faculty'}</strong> ({notice.postedRole || (notice.postedBy?.toLowerCase().includes('admin') || notice.postedBy?.toLowerCase().includes('dean') ? 'Admin' : 'Faculty')})
                   </span>
                   {notice.important && (
                     <span className="bg-red-50 text-red-700 text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
