@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Users, Search, Edit2, CheckCircle2, AlertTriangle, Plus, X, Award, RotateCcw, UserPlus } from 'lucide-react';
 import { generateRollNumberLocal } from '../context/AuthContext';
-import { API_BASE_URL } from '../config';
+import { API_BASE_URL, getAuthHeaders } from '../config';
 import { useAuth } from '../context/AuthContext';
 
 
@@ -51,7 +51,7 @@ const ManageStudents = () => {
 
   const fetchRoster = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/students`);
+      const response = await fetch(`${API_BASE_URL}/students`, { headers: getAuthHeaders() });
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -238,9 +238,9 @@ const ManageStudents = () => {
       }
 
       try {
-        await fetch(`${API_BASE_URL}/students/${id}`, { method: 'DELETE' });
+        await fetch(`${API_BASE_URL}/students/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
         if (stToDelete?.roll) {
-          await fetch(`${API_BASE_URL}/users/${stToDelete.roll}`, { method: 'DELETE' });
+          await fetch(`${API_BASE_URL}/users/${stToDelete.roll}`, { method: 'DELETE', headers: getAuthHeaders() });
         }
       } catch (e) {
         console.warn("Backend delete student failed", e);
@@ -251,7 +251,7 @@ const ManageStudents = () => {
   const handleResetBiometricLimit = async (st: StudentRecord) => {
     if (window.confirm(`Reset biometric face re-enrollment limit for ${st.name} (${st.roll}) to 0/3?`)) {
       try {
-        const res = await fetch(`${API_BASE_URL}/admin/reset-face-limit/${st.id}`, { method: 'POST' });
+        const res = await fetch(`${API_BASE_URL}/admin/reset-face-limit/${st.id}`, { method: 'POST', headers: getAuthHeaders() });
         if (res.ok) {
           alert(`🎉 Biometric face re-enrollment limit reset to 0/3 for ${st.name}!`);
         } else {
@@ -267,7 +267,7 @@ const ManageStudents = () => {
 
   const fetchPendingResetRequests = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/pending-biometric-resets`);
+      const res = await fetch(`${API_BASE_URL}/admin/pending-biometric-resets`, { headers: getAuthHeaders() });
       if (res.ok) {
         const data = await res.json();
         setPendingResetRequests(data);
@@ -281,7 +281,7 @@ const ManageStudents = () => {
 
   const handleApproveBiometricReset = async (studentId: string | number, name: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/reset-face-limit/${studentId}`, { method: 'POST' });
+      const res = await fetch(`${API_BASE_URL}/admin/reset-face-limit/${studentId}`, { method: 'POST', headers: getAuthHeaders() });
       if (res.ok) {
         alert(`🎉 Biometric face limit successfully reset to 0/3 for ${name}! The student can now re-enroll their face.`);
       } else {
@@ -295,7 +295,7 @@ const ManageStudents = () => {
 
   const handleRejectBiometricReset = async (studentId: string | number, name: string) => {
     try {
-      await fetch(`${API_BASE_URL}/admin/reject-face-limit/${studentId}`, { method: 'POST' });
+      await fetch(`${API_BASE_URL}/admin/reject-face-limit/${studentId}`, { method: 'POST', headers: getAuthHeaders() });
     } catch { /* ignore */ }
     setPendingResetRequests(prev => prev.filter(r => r.student_id !== studentId));
     alert(`Reset request rejected for ${name}.`);

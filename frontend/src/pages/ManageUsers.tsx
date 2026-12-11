@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { API_BASE_URL } from '../config';
+import { API_BASE_URL, getAuthHeaders } from '../config';
 
 import { Shield, Search, Trash2, Plus, X, UserPlus, CheckCircle2 } from 'lucide-react';
 import { generateRollNumberLocal, DEFAULT_ACCOUNTS } from '../context/AuthContext';
@@ -40,7 +40,7 @@ const ManageUsers = () => {
 
   const fetchUsers = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/users`);
+      const response = await fetch(`${API_BASE_URL}/users`, { headers: getAuthHeaders() });
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -137,9 +137,7 @@ const ManageUsers = () => {
     try {
       const response = await fetch(`${API_BASE_URL}/users`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           username: username.toLowerCase().trim(),
           password,
@@ -242,9 +240,9 @@ const ManageUsers = () => {
       }
 
       try {
-        await fetch(`${API_BASE_URL}/users/${uName}`, { method: 'DELETE' });
+        await fetch(`${API_BASE_URL}/users/${uName}`, { method: 'DELETE', headers: getAuthHeaders() });
         if (targetAcc?.roll_number) {
-          await fetch(`${API_BASE_URL}/students/${targetAcc.roll_number}`, { method: 'DELETE' });
+          await fetch(`${API_BASE_URL}/students/${targetAcc.roll_number}`, { method: 'DELETE', headers: getAuthHeaders() });
         }
       } catch (e) {
         console.warn("Backend delete user failed", e);
@@ -263,7 +261,7 @@ const ManageUsers = () => {
 
   const fetchPendingFaculties = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/pending-faculties`);
+      const res = await fetch(`${API_BASE_URL}/admin/pending-faculties`, { headers: getAuthHeaders() });
       if (res.ok) {
         const data = await res.json();
         setPendingFaculties(data);
@@ -277,7 +275,7 @@ const ManageUsers = () => {
 
   const handleApproveFaculty = async (uName: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/approve-faculty/${uName}`, { method: 'POST' });
+      const res = await fetch(`${API_BASE_URL}/admin/approve-faculty/${uName}`, { method: 'POST', headers: getAuthHeaders() });
       if (res.ok) {
         alert(`🎉 Faculty account "${uName}" has been APPROVED successfully!`);
       } else {

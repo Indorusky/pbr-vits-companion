@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shield, Users, Building, Activity, BookOpen, ChevronRight, Clock, Trash2, Camera, Search, Filter, CheckCircle, XCircle, Loader2, Video, Briefcase } from 'lucide-react';
 import { loadFaceApiModels, getFaceEmbedding } from '../utils/faceRecognition';
-import { API_BASE_URL } from '../config';
+import { API_BASE_URL, getAuthHeaders } from '../config';
 
 
 
@@ -95,7 +95,7 @@ const AdminDashboard = () => {
   const fetchInfra = async () => {
     let loadedUsers = false;
     try {
-      const response = await fetch(`${API_BASE_URL}/users`);
+      const response = await fetch(`${API_BASE_URL}/users`, { headers: getAuthHeaders() });
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
