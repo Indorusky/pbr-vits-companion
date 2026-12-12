@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL, getAuthHeaders } from '../config';
+import { getNormalizedDepartment, SUBJECTS_DATABASE } from '../utils/subjectsData';
 
 interface FilterSubject {
   id: number;
@@ -110,21 +111,56 @@ const FacultyExaminations = () => {
     fetch(`${API_BASE_URL}/examinations/filters`, {
       headers: getAuthHeaders()
     })
-      .then(res => res.json())
+      .then(async res => {
+        if (!res.ok) {
+          throw new Error(`Status ${res.status}`);
+        }
+        return res.json();
+      })
       .then(data => {
-        setDepartments(data.departments || []);
+        const depts: string[] = Array.isArray(data.departments) && data.departments.length > 0
+          ? data.departments
+          : [
+              'Computer Science and Engineering (CSE)',
+              'CSE AI',
+              'CSE AIML',
+              'Electronics and Communication Engineering (ECE)',
+              'Electrical and Electronics Engineering (EEE)',
+              'Civil Engineering'
+            ];
+        setDepartments(depts);
         setYears(data.years || ['1st Year', '2nd Year', '3rd Year', '4th Year']);
         setSemesters(data.semesters || ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']);
         setSections(data.sections || ['Section A', 'Section B', 'Section C']);
-        setSubjects(data.subjects || []);
 
-        const initialDept = data.departments && data.departments.length > 0 ? data.departments[0] : 'Computer Science and Engineering (CSE)';
+        let loadedSubjects: FilterSubject[] = Array.isArray(data.subjects) ? data.subjects : [];
+        if (loadedSubjects.length === 0) {
+          // Local curriculum fallback so filters never render blank
+          let idx = 1;
+          Object.entries(SUBJECTS_DATABASE).forEach(([deptName, semMap]) => {
+            Object.entries(semMap).forEach(([semCode, subjList]) => {
+              subjList.forEach(subjName => {
+                loadedSubjects.push({
+                  id: idx++,
+                  code: `SUBJ${idx}`,
+                  name: subjName,
+                  department: deptName,
+                  semester: semCode,
+                  year: `${semCode.split('-')[0]} Year`,
+                  subject_type: subjName.toLowerCase().includes('lab') ? 'LAB' : 'THEORY'
+                });
+              });
+            });
+          });
+        }
+        setSubjects(loadedSubjects);
+
+        const initialDept = depts[0];
         setSelectedDept(initialDept);
 
-        // Filter subjects for initial department
-        const matchingSubjs = (data.subjects || []).filter((s: FilterSubject) => 
-          s.department.toLowerCase().includes(initialDept.toLowerCase()) || 
-          initialDept.toLowerCase().includes(s.department.toLowerCase())
+        const initialNorm = getNormalizedDepartment(initialDept);
+        const matchingSubjs = loadedSubjects.filter((s: FilterSubject) =>
+          getNormalizedDepartment(s.department) === initialNorm && s.semester === selectedSem
         );
         if (matchingSubjs.length > 0) {
           setSelectedSubject(matchingSubjs[0].name);
@@ -132,7 +168,7 @@ const FacultyExaminations = () => {
       })
       .catch(err => {
         console.error("Failed to load examination filters:", err);
-        setErrorMessage("Failed to load examination filters.");
+        setErrorMessage("Failed to load examination filters from server. Using curriculum defaults.");
       })
       .finally(() => setLoadingFilters(false));
 
@@ -143,9 +179,17 @@ const FacultyExaminations = () => {
       .catch(() => {});
   }, []);
 
+  // Keep selectedSem aligned when selectedYear changes
+  useEffect(() => {
+    const semPrefix = selectedYear.charAt(0);
+    if (['1', '2', '3', '4'].includes(semPrefix) && !selectedSem.startsWith(semPrefix)) {
+      setSelectedSem(`${semPrefix}-1`);
+    }
+  }, [selectedYear]);
+
   // Filter available subjects based on selected department, semester, and active tab
   const availableSubjects = subjects.filter(s => {
-    const deptMatch = !selectedDept || s.department.toLowerCase().includes(selectedDept.toLowerCase()) || selectedDept.toLowerCase().includes(s.department.toLowerCase());
+    const deptMatch = !selectedDept || getNormalizedDepartment(s.department) === getNormalizedDepartment(selectedDept);
     const semMatch = !selectedSem || s.semester === selectedSem;
     if (activeModuleTab === 'theory') return deptMatch && semMatch && s.subject_type === 'THEORY';
     if (activeModuleTab === 'lab') return deptMatch && semMatch && s.subject_type === 'LAB';

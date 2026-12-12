@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Sidebar, { MobileBottomNav } from './components/Sidebar';
 import AttendanceNotificationBanner from './components/AttendanceNotificationBanner';
+import MessageNotificationBanner from './components/MessageNotificationBanner';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Chatbot from './pages/Chatbot';
@@ -74,6 +75,7 @@ function AppRoutes() {
               <div className="flex-1 flex flex-col min-h-0 min-w-0 bg-slate-50 overflow-hidden">
                 <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-slate-50 relative pb-6 md:pb-8">
                   <AttendanceNotificationBanner />
+                  <MessageNotificationBanner />
                   {isAuthenticated && user && user.role === 'student' && (
                     <div className="bg-white/85 backdrop-blur-sm border-b border-slate-200/80 px-4 md:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 select-none">
                       <div className="flex items-center gap-2">

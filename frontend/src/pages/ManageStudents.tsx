@@ -49,6 +49,8 @@ const ManageStudents = () => {
   const [newDept, setNewDept] = useState('Computer Science and Engineering (CSE)');
   const [newYear, setNewYear] = useState('3rd Year');
 
+  const [rosterLoaded, setRosterLoaded] = useState(false);
+
   const fetchRoster = async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/students`, { headers: getAuthHeaders() });
@@ -59,14 +61,37 @@ const ManageStudents = () => {
             id: String(st.id),
             name: st.name || st.username,
             roll: st.roll_number || `ROLL-${st.id}`,
-            attendance: st.attendance || 85,
-            attendedClasses: 35,
-            totalClasses: 40,
-            marks: { 'Math': st.marks || 90, 'Physics': 85, 'CS': 95 },
-            status: (st.attendance || 85.5) < 75 ? 'Warning' : 'Good',
+            attendance: st.attendance ?? 0,
+            attendedClasses: 0,
+            totalClasses: 0,
+            marks: { 'Math': st.marks || 0, 'Physics': 0, 'CS': 0 },
+            status: (st.attendance ?? 100) < 75 && (st.attendance ?? 0) > 0 ? 'Warning' : 'Good',
             profilePhoto: st.profile_photo
           }));
           setRoster(mapped);
+          setRosterLoaded(true);
+          return;
+        }
+      }
+
+      // Secondary backend lookup via /users?role=student if /students returned empty
+      const usersRes = await fetch(`${API_BASE_URL}/users?role=student`, { headers: getAuthHeaders() });
+      if (usersRes.ok) {
+        const usersData = await usersRes.json();
+        if (Array.isArray(usersData) && usersData.length > 0) {
+          const mappedUsers: StudentRecord[] = usersData.map((u: any) => ({
+            id: String(u.id),
+            name: u.name || u.username,
+            roll: u.roll_number || u.username,
+            attendance: 0,
+            attendedClasses: 0,
+            totalClasses: 0,
+            marks: { 'Math': 0, 'Physics': 0, 'CS': 0 },
+            status: 'Good',
+            profilePhoto: u.profile_photo
+          }));
+          setRoster(mappedUsers);
+          setRosterLoaded(true);
           return;
         }
       }
@@ -86,7 +111,35 @@ const ManageStudents = () => {
         loaded = JSON.parse(saved);
       } catch { /* ignore */ }
     }
-    
+
+    // Also merge any locally-cached student accounts so newly created students appear
+    try {
+      const savedAccounts = localStorage.getItem('campus_ai_accounts');
+      if (savedAccounts) {
+        const parsedAccs = JSON.parse(savedAccounts);
+        const existingRolls = new Set((loaded || []).map(s => (s.roll || s.name || '').toLowerCase()));
+        parsedAccs
+          .filter((a: any) => a.role === 'student')
+          .forEach((a: any, idx: number) => {
+            const rollKey = (a.roll_number || a.username || '').toLowerCase();
+            const nameKey = (a.name || a.username || '').toLowerCase();
+            if (!existingRolls.has(rollKey) && !existingRolls.has(nameKey) && !dSet.has(rollKey) && !dSet.has(nameKey)) {
+              loaded.push({
+                id: String(a.id || `acc-${idx}`),
+                name: a.name || a.username,
+                roll: a.roll_number || a.username,
+                attendance: 0,
+                attendedClasses: 0,
+                totalClasses: 0,
+                marks: { 'Math': 0, 'Physics': 0, 'CS': 0 },
+                status: 'Good',
+                profilePhoto: a.profile_photo
+              });
+            }
+          });
+      }
+    } catch { /* ignore */ }
+
     const existingIdsOrRolls = new Set((loaded || []).map(s => (s.roll || s.name || '').toLowerCase()));
     DEFAULT_ROSTER.forEach(defSt => {
       if (!existingIdsOrRolls.has(defSt.roll.toLowerCase()) && 
@@ -104,6 +157,7 @@ const ManageStudents = () => {
     );
 
     setRoster(finalCleanRoster);
+    setRosterLoaded(true);
     localStorage.setItem('campus_ai_roster', JSON.stringify(finalCleanRoster));
   };
 
@@ -112,8 +166,10 @@ const ManageStudents = () => {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('campus_ai_roster', JSON.stringify(roster));
-  }, [roster]);
+    if (rosterLoaded) {
+      localStorage.setItem('campus_ai_roster', JSON.stringify(roster));
+    }
+  }, [roster, rosterLoaded]);
 
   const handleEditClick = (student: StudentRecord) => {
     setEditingStudent(student);

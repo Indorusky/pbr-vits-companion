@@ -348,7 +348,8 @@ class QuizSubmissionResponse(BaseModel):
         from_attributes = True
 
 class FacultyChatConversationCreate(BaseModel):
-    faculty_id: int
+    faculty_id: Optional[int] = None
+    student_id: Optional[int] = None
 
 class FacultyChatMessageCreate(BaseModel):
     message: str

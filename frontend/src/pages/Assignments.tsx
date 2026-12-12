@@ -312,9 +312,26 @@ const Assignments = () => {
   };
 
   // Handler: Faculty Save Grade & Feedback
-  const handleSaveGrade = (e: React.FormEvent) => {
+  const handleSaveGrade = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeGradingAss || !selectedStudentForGrading) return;
+
+    const rollParam = encodeURIComponent(selectedStudentForGrading.rollNumber || selectedStudentForGrading.studentId);
+    const feedbackParam = encodeURIComponent(gradingFeedback.trim());
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/assignments/${activeGradingAss.id}/grade?student_roll=${rollParam}&marks_awarded=${gradingScore}&feedback=${feedbackParam}`,
+        {
+          method: 'POST',
+          headers: getAuthHeaders()
+        }
+      );
+      if (res.ok) {
+        await fetchAssignments();
+      }
+    } catch (err) {
+      console.warn("Backend assignment grade error", err);
+    }
 
     setAssignments(prev => prev.map(ass => {
       if (ass.id === activeGradingAss.id) {

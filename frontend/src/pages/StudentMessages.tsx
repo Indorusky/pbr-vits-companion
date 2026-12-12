@@ -86,6 +86,28 @@ const StudentMessages: React.FC = () => {
     fetchConversations();
   }, [selectedDepartment, searchQuery]);
 
+  // Live poll active conversation messages & conversation list every 5s
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      fetchConversations();
+      if (activeConversation) {
+        try {
+          const res = await fetch(
+            `${API_BASE_URL}/faculty-chat/conversations/${activeConversation.id}/messages`,
+            { headers: getAuthHeaders() }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            setMessages(data);
+          }
+        } catch {
+          // ignore background poll error
+        }
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [activeConversation?.id, selectedDepartment, searchQuery]);
+
   const fetchDepartments = async () => {
     try {
       const res = await cachedFetch(`${API_BASE_URL}/faculty-chat/departments`, {

@@ -22,6 +22,7 @@ interface TimetableRecord {
   id: number;
   department: string;
   semester: string;
+  section?: string;
   day: string;
   period: number;
   subject: string;
@@ -64,7 +65,7 @@ const Timetable = () => {
   const [selectedSection, setSelectedSection] = useState<string>(user?.section || 'Section A');
   const [scheduleMode, setScheduleMode] = useState<'class' | 'exam'>('class');
   const [activeDay, setActiveDay] = useState<string>('Monday');
-  const [viewMode, setViewMode] = useState<'department' | 'my-classes'>(isFaculty ? 'department' : 'department');
+  const [viewMode, setViewMode] = useState<'department' | 'my-classes'>(isFaculty && !isAdmin ? 'my-classes' : 'department');
 
   // Timetable records
   const [sessions, setSessions] = useState<TimetableRecord[]>([]);
@@ -354,7 +355,7 @@ const Timetable = () => {
             </button>
           </div>
 
-          {isFaculty && scheduleMode === 'class' && (
+          {isAdmin && scheduleMode === 'class' && (
             <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
               <button
                 onClick={() => setViewMode('department')}
@@ -656,7 +657,7 @@ const Timetable = () => {
                             <span>Instructor: <strong className="text-slate-700">{session.faculty_username || 'Unassigned'}</strong></span>
                             {viewMode === 'my-classes' && (
                               <span className="text-indigo-600 font-bold ml-2">
-                                ({session.department} - {session.semester})
+                                ({session.department} • Sem {session.semester} • {session.section || 'Section A'})
                               </span>
                             )}
                           </div>
@@ -735,8 +736,8 @@ const Timetable = () => {
               </div>
             </div>
 
-            {/* Quick Department Switchers (Faculty/Admin only) */}
-            {canManage && (
+            {/* Quick Department Switchers (Admin only) */}
+            {isAdmin && (
               <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
                 <h4 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-blue-600" />

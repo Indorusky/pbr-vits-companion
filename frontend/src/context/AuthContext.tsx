@@ -173,12 +173,21 @@ export const RAW_FACULTY_POOL = [
   "Mrs. NIDAMANURI V SOUNDARYA"
 ];
 
+const FACULTY_DEPARTMENTS_ROTATION = [
+  'Computer Science and Engineering (CSE)',
+  'CSE AI',
+  'CSE AIML',
+  'Electronics and Communication Engineering (ECE)',
+  'Electrical and Electronics Engineering (EEE)',
+  'Civil Engineering'
+];
+
 const generatedFacultyAccounts = RAW_FACULTY_POOL.map((fullName, idx) => {
   const cleanName = fullName.replace(/^(Dr\.|Mr\.|Ms\.|Mrs\.|Mis\.)\s+/i, '').trim();
   const parts = cleanName.toLowerCase().split(/\s+/).filter(Boolean);
   let uname = parts.length > 1 ? `${parts[0]}.${parts[parts.length - 1]}` : parts[0];
   uname = uname.replace(/[^a-z0-9.]/g, '');
-  const fId = `FAC${idx + 1}`.padStart(6, 'FAC00');
+  const assignedDept = FACULTY_DEPARTMENTS_ROTATION[idx % FACULTY_DEPARTMENTS_ROTATION.length];
 
   return {
     id: 100 + idx,
@@ -187,9 +196,9 @@ const generatedFacultyAccounts = RAW_FACULTY_POOL.map((fullName, idx) => {
     role: 'faculty' as Role,
     name: fullName,
     roll_number: `FAC${String(idx + 1).padStart(3, '0')}`,
-    department: 'Computer Science and Engineering',
+    department: assignedDept,
     email: `${uname}@pbrvits.ac.in`,
-    subjects: ['Core Computer Science & Engineering'],
+    subjects: [`Core ${assignedDept}`],
     approval_status: 'Approved'
   };
 });

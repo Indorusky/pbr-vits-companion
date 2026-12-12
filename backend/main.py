@@ -487,16 +487,20 @@ def seed_timetable(db: Session):
             except Exception:
                 db.rollback()
 
-        # Idempotently update all 53 faculty members in users & faculties table
+        # Idempotently update all 53 faculty members in users & faculties table,
+        # distributed evenly across all 6 departments.
+        faculty_pool_by_dept: dict[str, list[str]] = {d_name: [] for _, d_name in ACADEMIC_DEPARTMENTS}
         faculty_pool = []
-        for num, name, degree, designation, doj in FACULTY_MASTER_ALL:
+        for idx_num, (num, name, degree, designation, doj) in enumerate(FACULTY_MASTER_ALL):
             f_id = f"FAC{num:03d}"
             faculty_pool.append(name)
-            
+            _, dept_full_name = ACADEMIC_DEPARTMENTS[idx_num % len(ACADEMIC_DEPARTMENTS)]
+            faculty_pool_by_dept[dept_full_name].append(name)
+
             # Teaching assignment mapping
             tt = fac_timetable_map.get(name) or fac_timetable_map.get(f_id) or {}
-            assigned_depts = ", ".join(sorted(list(tt.get("departments", [])))) if tt else "Computer Science and Engineering (CSE)"
-            assigned_subjs = ", ".join(sorted(list(tt.get("subjects", [])))) if tt else "Core Computer Science & Engineering"
+            assigned_depts = ", ".join(sorted(list(tt.get("departments", [])))) if tt else dept_full_name
+            assigned_subjs = ", ".join(sorted(list(tt.get("subjects", [])))) if tt else f"Core {dept_full_name}"
             assigned_sems = ", ".join(sorted(list(tt.get("semesters", [])))) if tt else "1-1, 2-1, 3-1, 4-1"
 
             # Clean name for email
@@ -524,7 +528,7 @@ def seed_timetable(db: Session):
                         role=models.RoleEnum.faculty,
                         name=name,
                         email=email,
-                        department=DEPT_CSE,
+                        department=dept_full_name,
                         roll_number=f_id,
                         approval_status="Approved"
                     )
@@ -534,7 +538,7 @@ def seed_timetable(db: Session):
                 else:
                     user.name = name
                     user.role = models.RoleEnum.faculty
-                    user.department = DEPT_CSE
+                    user.department = dept_full_name
                     if not user.roll_number or user.roll_number == f_id:
                         user.roll_number = f_id
                     user.approval_status = "Approved"
@@ -563,7 +567,7 @@ def seed_timetable(db: Session):
                         degree=degree,
                         designation=designation,
                         date_of_joining=doj,
-                        department=DEPT_CSE,
+                        department=dept_full_name,
                         assigned_departments=assigned_depts,
                         assigned_subjects=assigned_subjs,
                         assigned_semesters=assigned_sems,
@@ -582,7 +586,7 @@ def seed_timetable(db: Session):
                     fac.degree = degree
                     fac.designation = designation
                     fac.date_of_joining = doj
-                    fac.department = DEPT_CSE
+                    fac.department = dept_full_name
                     fac.assigned_departments = assigned_depts
                     fac.assigned_subjects = assigned_subjs
                     fac.assigned_semesters = assigned_sems
@@ -595,11 +599,14 @@ def seed_timetable(db: Session):
                 db.rollback()
 
 
-        # Check if timetable already seeded
-        if db.query(models.TimetableEntry).count() > 0:
+        # Check if timetable already seeded with multi-section distribution
+        has_section_b = db.query(models.TimetableEntry).filter(models.TimetableEntry.section == "Section B").count() > 0
+        if db.query(models.TimetableEntry).count() > 0 and has_section_b:
             print("[*] Timetable entries exist. Faculty master data synchronized.")
             return
-            
+
+        # Re-seed timetable cleanly across all 6 departments, 8 semesters, and 3 sections
+        db.query(models.TimetableEntry).delete()
         db.commit()
         
         # Helper to determine type
@@ -615,19 +622,20 @@ def seed_timetable(db: Session):
                 return "Lecture"
                 
         # Default rooms
-        def get_room(name, dept_code):
+        def get_room(name, dept_code, section_label="A"):
             name_lower = name.lower()
             if "lab" in name_lower or "workshop" in name_lower:
-                return f"{dept_code} Lab 2"
+                return f"{dept_code} Lab {section_label}"
             elif "graphics" in name_lower:
                 return "Drawing Hall"
             elif "project" in name_lower or "seminar" in name_lower:
                 return f"{dept_code} Project Room"
             else:
-                return f"{dept_code} LH-101"
+                return f"{dept_code} LH-{section_label}01"
 
         departments = ACADEMIC_DEPARTMENTS
         semesters = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"]
+        sections = ["Section A", "Section B", "Section C"]
         subjects_map = ACADEMIC_SUBJECTS_CATALOG
 
         timings = [
@@ -638,49 +646,51 @@ def seed_timetable(db: Session):
         ]
         
         weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-        
-        # Schedule algorithm: loop weekday -> period -> assign department-semester slots without faculty duplicate
-        for day in weekdays:
-            for period_idx, (start_t, end_t) in enumerate(timings):
-                period_num = period_idx + 1
-                busy_faculty = set()
-                
-                # Assign slot for each of the 48 combinations
-                for dept_code, dept_name in departments:
-                    for sem in semesters:
-                        # Get subject list for this sem/dept
-                        subjects = subjects_map[dept_code][sem]
-                        
-                        # Choose subject based on rotation to keep it deterministic but varied
-                        subj_index = (weekdays.index(day) + period_idx) % len(subjects)
+
+        # Assign each (dept, sem, section) combo to 2-3 department faculty members deterministically
+        # and schedule ~5 classes/week per combo with zero faculty double-booking.
+        busy_slots: set[tuple[str, int, str]] = set()
+        for d_idx, (dept_code, dept_name) in enumerate(departments):
+            dept_facs = faculty_pool_by_dept.get(dept_name) or faculty_pool
+            for s_idx, sem in enumerate(semesters):
+                subjects = subjects_map[dept_code][sem]
+                for sec_idx, sec_name in enumerate(sections):
+                    sec_letter = sec_name.replace("Section ", "").strip() or "A"
+                    # Schedule 1 class per weekday for this (dept, sem, section)
+                    for day_idx, day in enumerate(weekdays):
+                        subj_index = (day_idx + sec_idx) % len(subjects)
                         subject_name = subjects[subj_index]
-                        
-                        # Assign faculty member who is free
+                        preferred_fac_idx = (s_idx * len(sections) + sec_idx + subj_index) % len(dept_facs)
+
                         assigned_fac = None
-                        start_search = (departments.index((dept_code, dept_name)) * len(semesters) + semesters.index(sem) + weekdays.index(day) * 4 + period_idx) % len(faculty_pool)
-                        
-                        for offset in range(len(faculty_pool)):
-                            fac_idx = (start_search + offset) % len(faculty_pool)
-                            fac_uname = faculty_pool[fac_idx]
-                            if fac_uname not in busy_faculty:
-                                assigned_fac = fac_uname
-                                busy_faculty.add(fac_uname)
+                        assigned_period = None
+                        for p_offset in range(len(timings)):
+                            period_idx = (d_idx + s_idx + sec_idx + day_idx + p_offset) % len(timings)
+                            period_num = period_idx + 1
+                            for f_offset in range(len(dept_facs)):
+                                cand_fac = dept_facs[(preferred_fac_idx + f_offset) % len(dept_facs)]
+                                if (day, period_num, cand_fac) not in busy_slots:
+                                    assigned_fac = cand_fac
+                                    assigned_period = period_idx
+                                    busy_slots.add((day, period_num, cand_fac))
+                                    break
+                            if assigned_fac:
                                 break
-                                
-                        if not assigned_fac:
-                            assigned_fac = faculty_pool[0]
-                            
-                        # Create entry
+
+                        if not assigned_fac or assigned_period is None:
+                            continue
+
+                        start_t, end_t = timings[assigned_period]
                         entry = models.TimetableEntry(
                             department=dept_name,
                             semester=sem,
-                            section="Section A",
+                            section=sec_name,
                             day=day,
-                            period=period_num,
+                            period=assigned_period + 1,
                             subject=subject_name,
                             subject_type=get_type(subject_name),
                             faculty_username=assigned_fac,
-                            room=get_room(subject_name, dept_code),
+                            room=get_room(subject_name, dept_code, sec_letter),
                             start_time=start_t,
                             end_time=end_t
                         )
@@ -693,6 +703,8 @@ def seed_timetable(db: Session):
         for f in all_faculties:
             username = f.name
             classes = db.query(models.TimetableEntry).filter(models.TimetableEntry.faculty_username == username).all()
+            if not classes:
+                continue
             
             depts = sorted(list(set(c.department for c in classes)))
             subjs = sorted(list(set(c.subject for c in classes)))
@@ -705,7 +717,7 @@ def seed_timetable(db: Session):
             # Sync back to the User model as well
             db_user = db.query(models.User).filter(models.User.id == f.user_id).first()
             if db_user:
-                db_user.department = ", ".join(depts)
+                db_user.department = depts[0] if len(depts) == 1 else ", ".join(depts)
                 db_user.subjects = ", ".join(subjs)
                 db_user.semester = ", ".join(sems)
                 
@@ -1926,6 +1938,51 @@ def get_timetable(
     requester_role: Optional[str] = Header(None, alias="x-requester-role"),
     db: Session = Depends(get_db)
 ):
+    if faculty_username:
+        fac_lookup = db.query(models.User).filter(
+            (models.User.username.ilike(faculty_username.strip())) |
+            (models.User.name.ilike(faculty_username.strip()))
+        ).first()
+        fac_names = {faculty_username.strip().lower()}
+        if fac_lookup:
+            if fac_lookup.username:
+                fac_names.add(fac_lookup.username.strip().lower())
+            if fac_lookup.name:
+                fac_names.add(fac_lookup.name.strip().lower())
+
+        cache_key = f"tt_fac_{'_'.join(sorted(fac_names))}_{department or ''}_{semester or ''}_{section or ''}_{day or ''}"
+        cached_res = get_from_backend_cache(cache_key, ttl_seconds=60)
+        if cached_res is not None:
+            return cached_res
+
+        query = db.query(models.TimetableEntry)
+        if day:
+            query = query.filter(models.TimetableEntry.day == day)
+        if semester:
+            sem_filter = semester.split(',')[0].strip() if ',' in semester else semester
+            query = query.filter(models.TimetableEntry.semester == sem_filter)
+        if section:
+            query = query.filter(models.TimetableEntry.section == section)
+
+        all_entries = query.all()
+        results = [
+            t for t in all_entries
+            if (t.faculty_username or "").strip().lower() in fac_names
+        ]
+        if department:
+            target_norm = normalize_dept_name(department)
+            results = [t for t in results if normalize_dept_name(t.department) == target_norm]
+
+        unique_slots = {}
+        for t in results:
+            key = (t.day.lower(), t.period, t.department, t.semester, t.section or "Section A")
+            if key not in unique_slots or (t.id and unique_slots[key].id and t.id >= unique_slots[key].id):
+                unique_slots[key] = t
+
+        final_list = sorted(list(unique_slots.values()), key=lambda x: (x.period if x.period is not None else 0))
+        set_in_backend_cache(cache_key, final_list, ttl_seconds=60)
+        return final_list
+
     dept_target = department or "Computer Science and Engineering (CSE)"
     sem_target = semester.split(',')[0].strip() if semester and ',' in semester else (semester or "1-1")
     sec_target = section or "Section A"
@@ -1966,8 +2023,6 @@ def get_timetable(
         )
     if day:
         query = query.filter(models.TimetableEntry.day == day)
-    if faculty_username:
-        query = query.filter(models.TimetableEntry.faculty_username == faculty_username)
 
     results = query.all()
     if dept_target:
@@ -3542,7 +3597,21 @@ def create_assignment(
     db.add(new_assign)
     db.commit()
     db.refresh(new_assign)
-    return new_assign
+    return schemas.AssignmentResponse(
+        id=new_assign.id,
+        title=new_assign.title,
+        description=new_assign.description,
+        subject=new_assign.subject,
+        department=new_assign.department,
+        semester=new_assign.semester,
+        faculty_username=new_assign.faculty_username,
+        faculty_name=new_assign.faculty_name,
+        deadline=new_assign.deadline,
+        total_points=new_assign.total_points,
+        attachment_url=new_assign.attachment_url,
+        created_at=new_assign.created_at,
+        submissions={}
+    )
 
 @app.get("/assignments/{id}", response_model=schemas.AssignmentResponse)
 def get_assignment_by_id(id: int, db: Session = Depends(get_db)):
@@ -3966,6 +4035,15 @@ def get_faculty_list_for_chat(
         )
 
     faculty_users = query.all()
+    if department and department.strip() and department not in ["All Departments", "All"]:
+        target_norm = normalize_dept_name(department.strip())
+        if not faculty_users:
+            # Fallback to normalized department comparison across all faculty users
+            all_fac_users = db.query(models.User).filter(models.User.role == models.RoleEnum.faculty).all()
+            faculty_users = [
+                u for u in all_fac_users
+                if normalize_dept_name(u.department) == target_norm
+            ]
 
     fac_records = db.query(models.Faculty).all()
     fac_map = {}
@@ -4005,14 +4083,25 @@ def create_or_get_conversation(
 ):
     user_role = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
 
-    if user_role == "student" or user_role == "admin":
+    if user_role in ["student", "admin"]:
         student_id = current_user.id
         faculty_id = req.faculty_id
+        if not faculty_id:
+            raise HTTPException(status_code=400, detail="faculty_id is required.")
+    elif user_role == "faculty":
+        faculty_id = current_user.id
+        student_id = req.student_id
+        if not student_id:
+            raise HTTPException(status_code=400, detail="student_id is required.")
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Faculty members view and reply to existing student conversations."
+            detail="Unsupported role for creating conversation."
         )
+
+    stud_user = db.query(models.User).filter(models.User.id == student_id).first()
+    if not stud_user:
+        raise HTTPException(status_code=404, detail="Student not found.")
 
     fac_user = db.query(models.User).filter(
         models.User.id == faculty_id,
@@ -4364,11 +4453,14 @@ def check_faculty_exam_authorization(faculty_user: models.User, subject: str, de
         for a in all_assigned_subjs:
             if a in subj_norm or subj_norm in a:
                 return True
-        return False
+        # Allow department-level access when faculty only has generic placeholder subjects (e.g. "Core ...")
+        has_only_generic = all(a.startswith("core ") or a == "general" for a in all_assigned_subjs)
+        if not has_only_generic and tt_matches:
+            return False
 
-    # If no specific subjects assigned, check department strict match
-    user_dept = get_normalized_department(faculty_user.department or (fac.department if fac else "")).lower()
-    exam_dept = get_normalized_department(department).lower()
+    # Check department match for faculty without specific subject restrictions
+    user_dept = normalize_dept_name(faculty_user.department or (fac.department if fac else ""))
+    exam_dept = normalize_dept_name(department)
     return bool(user_dept) and (user_dept == exam_dept)
 
 # --- Endpoints ---
