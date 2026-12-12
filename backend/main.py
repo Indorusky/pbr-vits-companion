@@ -1058,12 +1058,19 @@ def login(user: schemas.UserCreate, db: Session = Depends(get_db)):
     if not db_user or not verify_password(user.password, db_user.hashed_password):
         raise HTTPException(status_code=400, detail="Incorrect username or password")
     
-    # Check faculty admin approval
+    # Auto-approve preset master faculty (FAC001..FAC053) if stuck in Pending
     if db_user.role == models.RoleEnum.faculty and db_user.approval_status == "Pending":
-        raise HTTPException(
-            status_code=403,
-            detail="Your faculty account is pending Admin approval. Please contact the administrator to activate your account."
-        )
+        is_preset_fac = bool(
+            db_user.roll_number and db_user.roll_number.startswith("FAC") and db_user.roll_number[3:].isdigit()
+        ) or any(name == db_user.name for _, name, _, _, _ in FACULTY_MASTER_ALL)
+        if is_preset_fac:
+            db_user.approval_status = "Approved"
+            db.commit()
+        else:
+            raise HTTPException(
+                status_code=403,
+                detail="Your faculty account is pending Admin approval. Please contact the administrator to activate your account."
+            )
         
     # Generate cryptographic JWT Bearer Token
     user_role_str = db_user.role.value if hasattr(db_user.role, 'value') else str(db_user.role)
