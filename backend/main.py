@@ -1244,31 +1244,35 @@ def get_students(
     else:
         matched_students = all_students
         
+    student_ids = [s.id for s in matched_students]
+    att_by_student: dict[int, list[models.AttendanceRecord]] = {}
+    marks_by_student: dict[int, list[models.Mark]] = {}
+    if student_ids:
+        all_att = db.query(models.AttendanceRecord).filter(models.AttendanceRecord.student_id.in_(student_ids)).all()
+        for r in all_att:
+            att_by_student.setdefault(r.student_id, []).append(r)
+        all_marks = db.query(models.Mark).filter(models.Mark.student_id.in_(student_ids)).all()
+        for m in all_marks:
+            marks_by_student.setdefault(m.student_id, []).append(m)
+
     res = []
     for s in matched_students:
-        records = db.query(models.AttendanceRecord).filter(models.AttendanceRecord.student_id == s.id).all()
+        records = att_by_student.get(s.id, [])
         total_att = len(records)
         present_att = len([r for r in records if r.status == "Present"])
-        att_pct = round((present_att / total_att) * 100, 1) if total_att > 0 else 75.0
-        
-        marks_records = db.query(models.Mark).filter(models.Mark.student_id == s.id).all()
-        if not marks_records:
-            try:
-                ensure_student_marks(db, s)
-                marks_records = db.query(models.Mark).filter(models.Mark.student_id == s.id).all()
-            except Exception:
-                db.rollback()
-        
+        att_pct = round((present_att / total_att) * 100, 1) if total_att > 0 else 0.0
+
+        marks_records = marks_by_student.get(s.id, [])
         subject_sums = {}
         for m in marks_records:
             if m.subject not in subject_sums:
                 subject_sums[m.subject] = 0
             subject_sums[m.subject] += m.marks
-            
-        marks_avg = 75
+
+        marks_avg = 0
         if subject_sums:
             marks_avg = round(sum(subject_sums.values()) / len(subject_sums))
-            
+
         res.append({
             "id": s.id,
             "username": s.username,

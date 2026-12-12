@@ -58,20 +58,53 @@ interface GradeScaleItem {
   description: string;
 }
 
+const DEFAULT_EXAM_DEPARTMENTS = [
+  'Computer Science and Engineering (CSE)',
+  'CSE AI',
+  'CSE AIML',
+  'Electronics and Communication Engineering (ECE)',
+  'Electrical and Electronics Engineering (EEE)',
+  'Civil Engineering'
+];
+const DEFAULT_EXAM_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+const DEFAULT_EXAM_SEMESTERS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2'];
+const DEFAULT_EXAM_SECTIONS = ['Section A', 'Section B', 'Section C'];
+
+const buildFallbackSubjects = (): FilterSubject[] => {
+  const list: FilterSubject[] = [];
+  let idx = 1;
+  Object.entries(SUBJECTS_DATABASE).forEach(([deptName, semMap]) => {
+    Object.entries(semMap).forEach(([semCode, subjList]) => {
+      subjList.forEach(subjName => {
+        list.push({
+          id: idx++,
+          code: `SUBJ${idx}`,
+          name: subjName,
+          department: deptName,
+          semester: semCode,
+          year: `${semCode.split('-')[0]} Year`,
+          subject_type: subjName.toLowerCase().includes('lab') ? 'LAB' : 'THEORY'
+        });
+      });
+    });
+  });
+  return list;
+};
+
 const FacultyExaminations = () => {
   const { user } = useAuth();
 
   // Active module tab
   const [activeModuleTab, setActiveModuleTab] = useState<'theory' | 'lab' | 'gradebook' | 'admin_grades'>('theory');
 
-  // Filter selections
-  const [departments, setDepartments] = useState<string[]>([]);
-  const [years, setYears] = useState<string[]>([]);
-  const [semesters, setSemesters] = useState<string[]>([]);
-  const [sections, setSections] = useState<string[]>([]);
-  const [subjects, setSubjects] = useState<FilterSubject[]>([]);
+  // Filter selections (pre-seeded synchronously so dropdowns are never empty while fetching)
+  const [departments, setDepartments] = useState<string[]>(DEFAULT_EXAM_DEPARTMENTS);
+  const [years, setYears] = useState<string[]>(DEFAULT_EXAM_YEARS);
+  const [semesters, setSemesters] = useState<string[]>(DEFAULT_EXAM_SEMESTERS);
+  const [sections, setSections] = useState<string[]>(DEFAULT_EXAM_SECTIONS);
+  const [subjects, setSubjects] = useState<FilterSubject[]>(() => buildFallbackSubjects());
 
-  const [selectedDept, setSelectedDept] = useState<string>('');
+  const [selectedDept, setSelectedDept] = useState<string>(DEFAULT_EXAM_DEPARTMENTS[0]);
   const [selectedYear, setSelectedYear] = useState<string>('3rd Year');
   const [selectedSem, setSelectedSem] = useState<string>('3-1');
   const [selectedSection, setSelectedSection] = useState<string>('Section A');
@@ -105,37 +138,8 @@ const FacultyExaminations = () => {
   const [gradeScale, setGradeScale] = useState<GradeScaleItem[]>([]);
   const [savingGradeScale, setSavingGradeScale] = useState<boolean>(false);
 
-  const buildFallbackSubjects = (): FilterSubject[] => {
-    const list: FilterSubject[] = [];
-    let idx = 1;
-    Object.entries(SUBJECTS_DATABASE).forEach(([deptName, semMap]) => {
-      Object.entries(semMap).forEach(([semCode, subjList]) => {
-        subjList.forEach(subjName => {
-          list.push({
-            id: idx++,
-            code: `SUBJ${idx}`,
-            name: subjName,
-            department: deptName,
-            semester: semCode,
-            year: `${semCode.split('-')[0]} Year`,
-            subject_type: subjName.toLowerCase().includes('lab') ? 'LAB' : 'THEORY'
-          });
-        });
-      });
-    });
-    return list;
-  };
-
   // 1. Fetch filter metadata
   useEffect(() => {
-    const defaultDepts = [
-      'Computer Science and Engineering (CSE)',
-      'CSE AI',
-      'CSE AIML',
-      'Electronics and Communication Engineering (ECE)',
-      'Electrical and Electronics Engineering (EEE)',
-      'Civil Engineering'
-    ];
     setLoadingFilters(true);
     fetch(`${API_BASE_URL}/examinations/filters`, {
       headers: getAuthHeaders()
@@ -149,11 +153,11 @@ const FacultyExaminations = () => {
       .then(data => {
         const depts: string[] = Array.isArray(data.departments) && data.departments.length > 0
           ? data.departments
-          : defaultDepts;
+          : DEFAULT_EXAM_DEPARTMENTS;
         setDepartments(depts);
-        setYears(data.years || ['1st Year', '2nd Year', '3rd Year', '4th Year']);
-        setSemesters(data.semesters || ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']);
-        setSections(data.sections || ['Section A', 'Section B', 'Section C']);
+        setYears(data.years || DEFAULT_EXAM_YEARS);
+        setSemesters(data.semesters || DEFAULT_EXAM_SEMESTERS);
+        setSections(data.sections || DEFAULT_EXAM_SECTIONS);
 
         let loadedSubjects: FilterSubject[] = Array.isArray(data.subjects) ? data.subjects : [];
         if (loadedSubjects.length === 0) {
@@ -174,14 +178,14 @@ const FacultyExaminations = () => {
       })
       .catch(err => {
         console.error("Failed to load examination filters:", err);
-        setDepartments(defaultDepts);
-        setYears(['1st Year', '2nd Year', '3rd Year', '4th Year']);
-        setSemesters(['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']);
-        setSections(['Section A', 'Section B', 'Section C']);
+        setDepartments(DEFAULT_EXAM_DEPARTMENTS);
+        setYears(DEFAULT_EXAM_YEARS);
+        setSemesters(DEFAULT_EXAM_SEMESTERS);
+        setSections(DEFAULT_EXAM_SECTIONS);
         const fallbackSubjs = buildFallbackSubjects();
         setSubjects(fallbackSubjs);
-        setSelectedDept(defaultDepts[0]);
-        const initialNorm = getNormalizedDepartment(defaultDepts[0]);
+        setSelectedDept(DEFAULT_EXAM_DEPARTMENTS[0]);
+        const initialNorm = getNormalizedDepartment(DEFAULT_EXAM_DEPARTMENTS[0]);
         const matchingSubjs = fallbackSubjs.filter(s =>
           getNormalizedDepartment(s.department) === initialNorm && s.semester === selectedSem
         );
