@@ -1029,7 +1029,32 @@ def signup(user: schemas.UserCreate, db: Session = Depends(get_db)):
 
 @app.post("/login", response_model=schemas.Token)
 def login(user: schemas.UserCreate, db: Session = Depends(get_db)):
-    db_user = db.query(models.User).filter(models.User.username == user.username).first()
+    ident = (user.username or "").strip()
+    ident_lower = ident.lower()
+    db_user = db.query(models.User).filter(
+        (models.User.username == ident) |
+        (models.User.username.ilike(ident)) |
+        (models.User.email.ilike(ident)) |
+        (models.User.roll_number.ilike(ident))
+    ).first()
+
+    # Also match preset faculty dotted handles (e.g. "guna.k" -> "Ms. GUNA GAYATHRI PRASEETHA K")
+    if not db_user and ident_lower:
+        fac_users = db.query(models.User).filter(models.User.role == models.RoleEnum.faculty).all()
+        for fu in fac_users:
+            raw_name = (fu.name or "").strip()
+            for title in ["Dr. ", "Mr. ", "Ms. ", "Mrs. ", "Mis. ", "Dr.", "Mr.", "Ms.", "Mrs.", "Mis."]:
+                if raw_name.lower().startswith(title.lower()):
+                    raw_name = raw_name[len(title):].strip()
+                    break
+            parts = [p.lower() for p in raw_name.split() if p]
+            if parts:
+                dotted = f"{parts[0]}.{parts[-1]}" if len(parts) > 1 else parts[0]
+                dotted_clean = "".join(ch for ch in dotted if ch.isalnum() or ch == ".")
+                if ident_lower == dotted_clean:
+                    db_user = fu
+                    break
+
     if not db_user or not verify_password(user.password, db_user.hashed_password):
         raise HTTPException(status_code=400, detail="Incorrect username or password")
     
