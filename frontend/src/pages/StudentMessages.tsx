@@ -143,10 +143,11 @@ const StudentMessages: React.FC = () => {
       if (res.ok) {
         const data = await res.json();
         setConversations(data);
-        if (activeConversation) {
-          const updated = data.find((c: ConversationOut) => c.id === activeConversation.id);
-          if (updated) setActiveConversation(updated);
-        }
+        setActiveConversation(prev => {
+          if (!prev) return prev;
+          const updated = data.find((c: ConversationOut) => c.id === prev.id);
+          return updated || prev;
+        });
       }
     } catch (e) {
       console.error('Error fetching conversations:', e);

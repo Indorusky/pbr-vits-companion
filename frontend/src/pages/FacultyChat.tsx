@@ -175,11 +175,12 @@ const FacultyChat: React.FC = () => {
       if (res.ok) {
         const data = await res.json();
         setConversations(data);
-        // If active conversation exists, update its details
-        if (activeConversation) {
-          const updated = data.find((c: ConversationOut) => c.id === activeConversation.id);
-          if (updated) setActiveConversation(updated);
-        }
+        // If active conversation exists, update its details without overwriting a newly switched conversation
+        setActiveConversation(prev => {
+          if (!prev) return prev;
+          const updated = data.find((c: ConversationOut) => c.id === prev.id);
+          return updated || prev;
+        });
       }
     } catch (e) {
       console.error('Error fetching conversations:', e);

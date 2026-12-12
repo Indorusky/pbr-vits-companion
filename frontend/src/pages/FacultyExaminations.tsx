@@ -105,8 +105,37 @@ const FacultyExaminations = () => {
   const [gradeScale, setGradeScale] = useState<GradeScaleItem[]>([]);
   const [savingGradeScale, setSavingGradeScale] = useState<boolean>(false);
 
+  const buildFallbackSubjects = (): FilterSubject[] => {
+    const list: FilterSubject[] = [];
+    let idx = 1;
+    Object.entries(SUBJECTS_DATABASE).forEach(([deptName, semMap]) => {
+      Object.entries(semMap).forEach(([semCode, subjList]) => {
+        subjList.forEach(subjName => {
+          list.push({
+            id: idx++,
+            code: `SUBJ${idx}`,
+            name: subjName,
+            department: deptName,
+            semester: semCode,
+            year: `${semCode.split('-')[0]} Year`,
+            subject_type: subjName.toLowerCase().includes('lab') ? 'LAB' : 'THEORY'
+          });
+        });
+      });
+    });
+    return list;
+  };
+
   // 1. Fetch filter metadata
   useEffect(() => {
+    const defaultDepts = [
+      'Computer Science and Engineering (CSE)',
+      'CSE AI',
+      'CSE AIML',
+      'Electronics and Communication Engineering (ECE)',
+      'Electrical and Electronics Engineering (EEE)',
+      'Civil Engineering'
+    ];
     setLoadingFilters(true);
     fetch(`${API_BASE_URL}/examinations/filters`, {
       headers: getAuthHeaders()
@@ -120,14 +149,7 @@ const FacultyExaminations = () => {
       .then(data => {
         const depts: string[] = Array.isArray(data.departments) && data.departments.length > 0
           ? data.departments
-          : [
-              'Computer Science and Engineering (CSE)',
-              'CSE AI',
-              'CSE AIML',
-              'Electronics and Communication Engineering (ECE)',
-              'Electrical and Electronics Engineering (EEE)',
-              'Civil Engineering'
-            ];
+          : defaultDepts;
         setDepartments(depts);
         setYears(data.years || ['1st Year', '2nd Year', '3rd Year', '4th Year']);
         setSemesters(data.semesters || ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']);
@@ -135,23 +157,7 @@ const FacultyExaminations = () => {
 
         let loadedSubjects: FilterSubject[] = Array.isArray(data.subjects) ? data.subjects : [];
         if (loadedSubjects.length === 0) {
-          // Local curriculum fallback so filters never render blank
-          let idx = 1;
-          Object.entries(SUBJECTS_DATABASE).forEach(([deptName, semMap]) => {
-            Object.entries(semMap).forEach(([semCode, subjList]) => {
-              subjList.forEach(subjName => {
-                loadedSubjects.push({
-                  id: idx++,
-                  code: `SUBJ${idx}`,
-                  name: subjName,
-                  department: deptName,
-                  semester: semCode,
-                  year: `${semCode.split('-')[0]} Year`,
-                  subject_type: subjName.toLowerCase().includes('lab') ? 'LAB' : 'THEORY'
-                });
-              });
-            });
-          });
+          loadedSubjects = buildFallbackSubjects();
         }
         setSubjects(loadedSubjects);
 
@@ -168,7 +174,21 @@ const FacultyExaminations = () => {
       })
       .catch(err => {
         console.error("Failed to load examination filters:", err);
-        setErrorMessage("Failed to load examination filters from server. Using curriculum defaults.");
+        setDepartments(defaultDepts);
+        setYears(['1st Year', '2nd Year', '3rd Year', '4th Year']);
+        setSemesters(['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']);
+        setSections(['Section A', 'Section B', 'Section C']);
+        const fallbackSubjs = buildFallbackSubjects();
+        setSubjects(fallbackSubjs);
+        setSelectedDept(defaultDepts[0]);
+        const initialNorm = getNormalizedDepartment(defaultDepts[0]);
+        const matchingSubjs = fallbackSubjs.filter(s =>
+          getNormalizedDepartment(s.department) === initialNorm && s.semester === selectedSem
+        );
+        if (matchingSubjs.length > 0) {
+          setSelectedSubject(matchingSubjs[0].name);
+        }
+        setErrorMessage("Loaded curriculum defaults (server filters unreachable).");
       })
       .finally(() => setLoadingFilters(false));
 

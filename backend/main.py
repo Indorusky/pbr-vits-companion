@@ -727,6 +727,8 @@ def seed_timetable(db: Session):
         print("Error seeding timetable:", e)
 
 def seed_academic_subjects_if_needed(db: Session):
+    if db.query(models.AcademicSubject).count() > 0:
+        return
     prefix_map = {
         "CSE": "CS",
         "AI": "AI",
@@ -1249,8 +1251,13 @@ def get_students(
         present_att = len([r for r in records if r.status == "Present"])
         att_pct = round((present_att / total_att) * 100, 1) if total_att > 0 else 75.0
         
-        ensure_student_marks(db, s)
         marks_records = db.query(models.Mark).filter(models.Mark.student_id == s.id).all()
+        if not marks_records:
+            try:
+                ensure_student_marks(db, s)
+                marks_records = db.query(models.Mark).filter(models.Mark.student_id == s.id).all()
+            except Exception:
+                db.rollback()
         
         subject_sums = {}
         for m in marks_records:
